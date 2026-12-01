@@ -269,16 +269,13 @@ section[id]{scroll-margin-top:64px}
 @media (max-width:700px){.prod__act{width:100%}.add{flex:1}}
 
 /* franja */
-.band{height:clamp(440px,76vh,720px);overflow:hidden;display:grid;place-items:center;isolation:isolate}
-.band__bg{z-index:-2}
-.band__bg img{width:100%;height:100%;object-fit:cover}
-.band::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,var(--bg) 0%,rgba(12,13,22,.3) 30%,rgba(12,13,22,.4) 70%,var(--bg) 100%)}
-.band__fg{display:none}
-.band__txt{text-align:center;position:relative;padding-inline:var(--gutter)}
-.band__txt h2{font-size:clamp(40px,7vw,88px);letter-spacing:-.03em}
-.band__txt h2 em{font-style:normal}
-.band__txt p{margin-top:12px;color:var(--text)}
-.band__txt .kicker{color:var(--text)}
+.envio__grid{display:grid;grid-template-columns:1.15fr 1fr;gap:clamp(32px,5vw,72px);align-items:center}
+.envio__img{margin:0;border-radius:28px;overflow:hidden;aspect-ratio:4/3;background:var(--raised);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.envio__img img{width:100%;height:100%;object-fit:cover;object-position:32% 50%}
+.envio__txt h2{margin-top:12px}
+.envio__txt>p:not(.kicker){margin-top:16px;color:var(--text-2);font-size:clamp(17px,1.6vw,19px);line-height:1.5;max-width:42ch}
+.envio__cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+@media (max-width:860px){.envio__grid{grid-template-columns:1fr}.envio__txt{order:-1}.envio__img{border-radius:20px}}
 
 /* opiniones */
 .quotes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
@@ -480,12 +477,15 @@ body{letter-spacing:-.003em}
 </section>
 <!--CATALOGO:END-->
 
-<section class="band" aria-label="Envíos a todo el país">
-  <div class="layer band__bg"><img src="img/rider-1600.webp" srcset="img/rider-800.webp 800w, img/rider-1600.webp 1600w" sizes="100vw" width="1600" height="900" loading="lazy" decoding="async" alt="Motociclista con casco integral en una avenida arbolada al atardecer"></div>
-  <div class="band__txt">
-    <p class="kicker" style="justify-content:center">Desde Santiago</p>
-    <h2>Hasta tu puerta</h2>
-    <p>Envíos a todo el país.</p>
+<section class="sec envio" aria-labelledby="envioTitle">
+  <div class="wrap envio__grid">
+    <figure class="envio__img"><img src="img/rider-1600.webp" srcset="img/rider-800.webp 800w, img/rider-1600.webp 1600w" sizes="(max-width:860px) 100vw, 640px" width="1600" height="900" loading="lazy" decoding="async" alt="Motociclista con casco integral en una avenida arbolada al atardecer"></figure>
+    <div class="envio__txt">
+      <p class="kicker">Envíos</p>
+      <h2 id="envioTitle">Hasta tu puerta, en todo el país</h2>
+      <p>Despachamos desde Santiago del Estero. Elegí tu casco en la web, pagá con Mercado Pago y coordinamos el envío por WhatsApp.</p>
+      <div class="envio__cta"><a class="btn" href="#catalogo">Ver catálogo</a><a class="btn btn--ghost" href="https://wa.me/543856229058?text=Hola!%20Quiero%20consultar%20el%20costo%20de%20env%C3%ADo%20a%20" target="_blank" rel="noopener">Consultar envío</a></div>
+    </div>
   </div>
 </section>
 
