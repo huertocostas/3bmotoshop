@@ -212,19 +212,41 @@
     badge(); open(true);
   } else badge();
 
-  // Ficha de producto: tocar la foto o el nombre abre la foto grande con descripción, talles y precio.
+  // Página de producto: tocar la foto o el nombre abre la galería de fotos con precio, talles, descripción y "Agregar al carrito".
   var sheet = d.createElement("dialog"); sheet.className = "ficha"; d.body.appendChild(sheet);
   var fichaCard = null;
-  function ficha(card) {
+  function ficha(card, noPush) {
     fichaCard = card;
-    var img = card.querySelector(".prod__img img"), name = card.querySelector("h4").textContent;
+    var box = card.querySelector(".prod__img"), img = box.querySelector("img"), name = card.querySelector("h4").textContent;
     var desc = card.querySelector(".prod__body p"), sz = card.querySelector(".sz"), ask = card.querySelector(".ask");
+    var brand = card.closest(".brand"), id = card.querySelector(".add").getAttribute("data-id");
+    var fotos = (box.getAttribute("data-fotos") || "").split(",").filter(Boolean).map(function (k) {
+      return { src: "/img/g/" + k + "-960.webp", set: "/img/g/" + k + "-480.webp 480w, /img/g/" + k + "-960.webp 960w", th: "/img/g/" + k + "-480.webp" };
+    });
+    if (!fotos.length && img) fotos = [{ src: img.getAttribute("src"), set: "", th: img.getAttribute("src") }];
+    var alt = function (i) { return esc(name) + (fotos.length > 1 ? ", foto " + (i + 1) + " de " + fotos.length : ""); };
     sheet.innerHTML = '<button class="x" type="button" data-fx aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>' +
-      (img ? '<img src="' + esc(img.getAttribute("src")) + '" alt="' + esc(name) + '" width="480" height="600">' : "") +
-      '<div class="ficha__body"><h3>' + esc(name) + "</h3>" + (desc ? "<p>" + esc(desc.textContent) + "</p>" : "") + (sz ? sz.outerHTML : "") +
-      '<div class="ficha__foot"><span class="price">' + esc(card.querySelector(".price").textContent) + '</span><button class="btn" type="button" data-fadd>Agregar al carrito</button>' +
-      (ask ? '<a class="btn btn--ghost" href="' + esc(ask.href) + '" target="_blank" rel="noopener">Consultar</a>' : "") + "</div></div>";
-    sheet.showModal();
+      '<div class="ficha__gal"><div class="ficha__main" tabindex="0" aria-label="Fotos de ' + esc(name) + '">' + fotos.map(function (f, i) {
+        return '<img src="' + esc(f.src) + '"' + (f.set ? ' srcset="' + esc(f.set) + '" sizes="(max-width:860px) 100vw, 560px"' : "") + ' alt="' + alt(i) + '"' + (i ? ' loading="lazy"' : "") + ">";
+      }).join("") + "</div>" +
+      (fotos.length > 1 ? '<div class="ficha__thumbs">' + fotos.map(function (f, i) {
+        return '<button type="button" data-th="' + i + '" aria-label="Ver foto ' + (i + 1) + '"' + (i ? "" : ' aria-current="true"') + '><img src="' + esc(f.th) + '" alt="" loading="lazy"></button>';
+      }).join("") + "</div>" : "") + "</div>" +
+      '<div class="ficha__body">' + (brand ? '<p class="kicker">' + esc(brand.querySelector("h3").textContent) + "</p>" : "") + "<h3>" + esc(name) + "</h3>" +
+      '<span class="price">' + esc(card.querySelector(".price").textContent) + "</span>" +
+      (sz ? '<div class="ficha__sz"><p>Talles</p>' + sz.outerHTML + "</div>" : "") +
+      '<div class="ficha__foot"><button class="btn" type="button" data-fadd>Agregar al carrito</button>' +
+      (ask ? '<a class="btn btn--ghost" href="' + esc(ask.href) + '" target="_blank" rel="noopener">Consultar por WhatsApp</a>' : "") + "</div>" +
+      (desc ? '<div class="ficha__desc"><h4>Descripción</h4><p>' + esc(desc.textContent) + "</p></div>" : "") + "</div>";
+    var main = sheet.querySelector(".ficha__main");
+    main.addEventListener("scroll", function () {
+      var i = Math.round(main.scrollLeft / main.clientWidth);
+      sheet.querySelectorAll("[data-th]").forEach(function (b) { b.toggleAttribute("aria-current", +b.getAttribute("data-th") === i); });
+    }, { passive: true });
+    if (!sheet.open) sheet.showModal();
+    sheet.scrollTop = 0;
+    // El botón Atrás del celular cierra la página del producto, y el enlace con #p-<id> se puede compartir
+    if (!noPush && location.hash !== "#p-" + id) history.pushState({ ficha: 1 }, "", "#p-" + id);
     // La ficha crece desde la foto que se tocó (origen de la animación = centro de la foto, relativo a la ficha)
     var from = (card.querySelector(".prod__img") || card).getBoundingClientRect(), to = sheet.getBoundingClientRect();
     sheet.style.setProperty("--fx", (from.left + from.width / 2 - to.left) + "px");
@@ -239,6 +261,17 @@
   });
   sheet.addEventListener("click", function (ev) {
     if (ev.target === sheet || ev.target.closest("[data-fx]")) return sheet.close(); // tocar afuera o la X cierra
+    var th = ev.target.closest("[data-th]"), main = sheet.querySelector(".ficha__main");
+    if (th) return main.scrollTo({ left: th.getAttribute("data-th") * main.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     if (ev.target.closest("[data-fadd]")) { sheet.close(); fichaCard.querySelector(".add").click(); }
   });
+  sheet.addEventListener("close", function () {
+    if (/^#p-/.test(location.hash)) { if (history.state && history.state.ficha) history.back(); else history.replaceState(null, "", location.pathname + location.search); }
+  });
+  function fromHash() {
+    var m = /^#p-([0-9a-z]+)$/.exec(location.hash), b = m && d.querySelector('.add[data-id="' + m[1] + '"]');
+    if (b) ficha(b.closest(".prod"), true); else if (sheet.open) sheet.close();
+  }
+  window.addEventListener("popstate", fromHash);
+  fromHash();
 })();
