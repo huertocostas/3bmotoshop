@@ -8,9 +8,10 @@ export async function onRequestPost({ request, env }) {
   const ip = request.headers.get("cf-connecting-ip") || "local";
   if (await tooManyAttempts(env, ip)) return json({ error: "Demasiados intentos. Probá de nuevo en 15 minutos." }, 429);
   const body = await request.json().catch(() => ({}));
-  if (!(await checkPassword(env, body.password))) return json({ error: "Contraseña incorrecta." }, 401);
-  const res = json({ ok: true });
-  res.headers.append("set-cookie", await makeCookie(env));
+  const role = await checkPassword(env, body.password);
+  if (!role) return json({ error: "Contraseña incorrecta." }, 401);
+  const res = json({ ok: true, role });
+  res.headers.append("set-cookie", await makeCookie(env, role));
   return res;
 }
 
@@ -22,5 +23,6 @@ export async function onRequestDelete({ request }) {
 }
 
 export async function onRequestGet({ request, env }) {
-  return json({ admin: await isAdmin(request, env), configured: !!env.ADMIN_PASSWORD, storage: !!env.DATA });
+  const role = await isAdmin(request, env);
+  return json({ admin: !!role, role: role || null, configured: !!env.ADMIN_PASSWORD, storage: !!env.DATA });
 }
