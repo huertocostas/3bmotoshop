@@ -11,8 +11,9 @@ Sitio de una página para **3B Moto Shop**, casa de cascos certificados y acceso
 
 ## Variables de entorno (Cloudflare Pages → Settings → Variables and Secrets)
 - `MP_ACCESS_TOKEN` — Access Token de Mercado Pago (de prueba o de producción).
-- `ADMIN_PASSWORD` — contraseña del panel `/admin` con acceso completo (cargar y borrar productos, precios, fotos, marcas). Cambiarla cierra todas las sesiones abiertas.
-- `LOCAL_PASSWORD` — contraseña del dueño del local: entra al mismo panel pero solo puede prender o apagar productos, cambiar precios y stock por talle, y manejar ventas. El servidor ignora cualquier otro cambio que mande. Tiene que ser distinta de `ADMIN_PASSWORD`.
+- `ADMIN_PASSWORD` — contraseña del administrador del panel `/admin` (acceso completo: cargar y borrar productos, precios, fotos, marcas, y manejar usuarios). Cambiarla cierra todas las sesiones abiertas.
+- `ADMIN_USER` — opcional, nombre de usuario del administrador (por defecto `admin`).
+- Usuarios del local: los crea el administrador en la pestaña **Usuarios** del panel (se guardan en KV como `user:<nombre>`, contraseña con PBKDF2). Solo pueden prender o apagar productos, cambiar precios y stock por talle, y manejar ventas; el servidor ignora cualquier otro cambio. Borrar un usuario o cambiarle la contraseña cierra sus sesiones al instante.
 - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` — opcional, para recibir cada venta, reserva y consulta mayorista en Telegram. El token lo da @BotFather al crear el bot; el chat id sale de mandarle un mensaje al bot y abrir `https://api.telegram.org/bot<TOKEN>/getUpdates` (campo `chat.id`).
 
 Los bindings están en `wrangler.toml`: `DB` (D1) y `DATA` (KV, fotos subidas desde el panel y límite de intentos de login).

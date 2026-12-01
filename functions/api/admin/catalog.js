@@ -1,14 +1,14 @@
 // GET /api/admin/catalog — catálogo completo para editar. PUT — guarda el catálogo (con control de versión).
 // El rol "local" (dueño del local) solo puede cambiar disponibilidad, stock y precio: el resto se ignora.
-import { isAdmin, sameOrigin } from "../../../lib/auth.js";
+import { isAdmin, getSession, sameOrigin } from "../../../lib/auth.js";
 import { getCatalog, saveCatalog, localEdits } from "../../../lib/catalog-store.js";
 import { json } from "../../../lib/shop.js";
 
 export async function onRequestGet({ request, env }) {
-  const role = await isAdmin(request, env);
-  if (!role) return json({ error: "Iniciá sesión." }, 401);
+  const s = await getSession(request, env);
+  if (!s) return json({ error: "Iniciá sesión." }, 401);
   const c = await getCatalog(env);
-  return json({ ...c, version: c.version || 1, role });
+  return json({ ...c, version: c.version || 1, role: s.role, user: s.user });
 }
 
 export async function onRequestPut({ request, env }) {

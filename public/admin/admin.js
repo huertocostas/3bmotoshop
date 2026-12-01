@@ -4,7 +4,7 @@
   var app = document.getElementById("app");
   var cat = null, version = 0, dirty = false, query = "", saving = false, tab = "cat", report = null;
   // "admin": todo. "local" (dueño del local): solo disponibilidad, precio y stock; el servidor ignora el resto.
-  var role = "admin";
+  var role = "admin", me = "", users = null;
   var SV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
   var I = { edit: SV + '<path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>', up: SV + '<path d="m18 15-6-6-6 6"/></svg>',
     down: SV + '<path d="m6 9 6 6 6-6"/></svg>', x: SV + '<path d="M18 6 6 18M6 6l12 12"/></svg>', plus: SV + '<path d="M12 5v14M5 12h14"/></svg>' };
@@ -34,12 +34,13 @@
   // ---------- Login ----------
   function showLogin(msg) {
     app.innerHTML = '<div class="login"><form id="lf"><img src="/img/logo-88.webp" alt="3B Moto Shop" width="196" height="44"><h1 style="font-size:var(--fs-xl)">Panel de catálogo</h1>' +
-      '<label>Contraseña<input type="password" name="pw" autocomplete="current-password" required autofocus></label>' +
+      '<label>Usuario<input type="text" name="user" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>' +
+      '<label>Contraseña<input type="password" name="pw" autocomplete="current-password" required></label>' +
       '<button class="btn" type="submit">Entrar</button><p class="err" id="lerr" role="alert">' + esc(msg || "") + "</p></form></div>";
     document.getElementById("lf").addEventListener("submit", function (e) {
       e.preventDefault();
       var btn = e.target.querySelector("button"); btn.disabled = true;
-      api("/api/admin/login", { method: "POST", json: { password: e.target.pw.value } }).then(function (r) {
+      api("/api/admin/login", { method: "POST", json: { user: e.target.user.value, password: e.target.pw.value } }).then(function (r) {
         btn.disabled = false;
         if (r.ok) load(); else document.getElementById("lerr").textContent = r.error || "No se pudo entrar.";
       });
@@ -51,7 +52,7 @@
       if (r._status === 401) return showLogin();
       if (!r.products) return showLogin(r.error || "No se pudo cargar el catálogo.");
       cat = { brands: r.brands.slice(), products: r.products.map(function (p) { return Object.assign({}, p); }) };
-      version = r.version; role = r.role || "admin"; dirty = false; render();
+      version = r.version; role = r.role || "admin"; me = r.user || ""; if (role !== "admin" && tab === "users") tab = "cat"; dirty = false; render();
     });
   }
 
@@ -64,13 +65,15 @@
   function header() {
     return '<header class="top"><div class="wrap"><img src="/img/logo-88.webp" alt="3B Moto Shop" width="151" height="34">' +
       '<nav class="tabs" aria-label="Secciones"><button type="button" data-tab="cat"' + (tab === "cat" ? ' aria-current="page"' : "") + '>Catálogo</button>' +
-      '<button type="button" data-tab="ventas"' + (tab === "ventas" ? ' aria-current="page"' : "") + ">Ventas</button></nav><span class=\"sp\"></span>" +
+      '<button type="button" data-tab="ventas"' + (tab === "ventas" ? ' aria-current="page"' : "") + ">Ventas</button>" +
+      (role === "admin" ? '<button type="button" data-tab="users"' + (tab === "users" ? ' aria-current="page"' : "") + ">Usuarios</button>" : "") + "</nav><span class=\"sp\"></span>" +
       (tab === "cat" ? '<span id="status" class="status"></span><button class="btn" id="save" type="button">Guardar cambios</button>' : "") + "</div></header>";
   }
 
   // ---------- Lista ----------
   function render() {
     if (tab === "ventas") return renderVentas();
+    if (tab === "users") return renderUsers();
     var q = query.trim().toLowerCase(), full = role === "admin";
     var html = header() + '<main class="wrap">' +
       '<div class="bar"><input type="search" id="q" placeholder="Buscar producto…" value="' + esc(query) + '" aria-label="Buscar producto">' +
@@ -78,7 +81,7 @@
       '<p class="help">' + (full ? "Cambiá precios y disponibilidad acá mismo, o tocá el lápiz para editar todo (foto, stock por talle, marca, categoría)."
         : "Cambiá precios acá mismo, prendé o apagá cada producto para mostrarlo o sacarlo de la página, y tocá el lápiz para cambiar el stock por talle. Para cargar productos nuevos o cambiar fotos y nombres, escribile al administrador de la web.") +
       " Cada venta pagada descuenta el stock sola. Después tocá <b>Guardar cambios</b>: se ve en la página al instante. " +
-      '<a href="/#catalogo" target="_blank" rel="noopener" style="color:var(--cyan)">Ver página</a> · <a href="#" id="logout" style="color:var(--muted)">Salir</a></p>';
+      '<a href="/#catalogo" target="_blank" rel="noopener" style="color:var(--cyan)">Ver página</a> · ' + (me ? "Entraste como <b>" + esc(me) + "</b> · " : "") + '<a href="#" id="logout" style="color:var(--muted)">Salir</a></p>';
     var shown = 0;
     cat.brands.forEach(function (b, bi) {
       var items = cat.products.filter(function (p) { return p.brand === b && (!q || (p.name + " " + p.brand + " " + (p.desc || "")).toLowerCase().indexOf(q) >= 0); });
@@ -116,7 +119,9 @@
   });
   app.addEventListener("click", function (e) {
     var t = e.target.closest("button, a"); if (!t) return;
-    if (t.dataset.tab) { if (t.dataset.tab !== tab) { tab = t.dataset.tab; if (tab === "ventas") report = null; render(); } return; }
+    if (t.dataset.tab) { if (t.dataset.tab !== tab) { tab = t.dataset.tab; if (tab === "ventas") report = null; if (tab === "users") users = null; render(); } return; }
+    if (t.dataset.upw) return userPassword(t.dataset.upw);
+    if (t.dataset.udel) return userDelete(t.dataset.udel, t);
     if (t.dataset.venta) return setVenta(+t.dataset.venta, t.dataset.estado, t);
     if (t.dataset.cons) {
       t.disabled = true;
@@ -196,6 +201,68 @@
       toast(estado === "pagada" ? "Venta pagada. Stock descontado." : "Venta cancelada.");
       report = null; render();
       if (!dirty) load(); // el stock cambió: recarga el catálogo (si no hay cambios sin guardar)
+    });
+  }
+
+  // ---------- Usuarios (solo el administrador) ----------
+  function renderUsers() {
+    var html = header() + '<main class="wrap">';
+    if (!users) {
+      app.innerHTML = html + '<p class="empty">Cargando usuarios…</p></main>';
+      api("/api/admin/users").then(function (r) {
+        if (r._status === 401) return showLogin();
+        users = r.users ? r : { error: r.error || "No se pudieron cargar los usuarios." }; if (tab === "users") render();
+      });
+      return;
+    }
+    if (users.error) { app.innerHTML = html + '<p class="empty">' + esc(users.error) + "</p></main>"; return; }
+    html += '<p class="help">Vos sos el administrador (<b>' + esc(users.admin) + "</b>): solo vos cargás y borrás productos, fotos y marcas, y manejás los usuarios. " +
+      "Los usuarios que crees acá pueden prender o apagar productos, cambiar precios y stock por talle, y manejar las ventas. " + '<a href="#" id="logout" style="color:var(--muted)">Salir</a></p>';
+    html += '<section class="group"><div class="group__head"><h2>Nuevo usuario</h2></div>' +
+      '<form id="uf" style="display:grid;gap:12px;max-width:560px"><div class="two"><label>Usuario<input type="text" name="user" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" required placeholder="por ejemplo, dueno"></label>' +
+      '<label>Contraseña<input type="password" name="pw" minlength="8" autocomplete="new-password" required placeholder="Mínimo 8 caracteres"></label></div>' +
+      '<div><button class="btn" type="submit">' + I.plus + 'Crear usuario</button></div><p class="err" id="uerr" role="alert"></p></form></section>';
+    html += '<section class="group"><div class="group__head"><h2>Usuarios del local<small>' + users.users.length + "</small></h2></div>";
+    if (!users.users.length) html += '<p class="empty">Todavía no creaste ningún usuario.</p>';
+    users.users.forEach(function (u) {
+      html += '<div class="venta"><div class="vh"><b>' + esc(u.user) + '</b><span class="meta">Encargado del local · creado ' + esc(fecha(String(u.created).replace("T", " ").slice(0, 19))) + "</span></div>" +
+        '<div class="va"><button class="btn btn--ghost" type="button" data-upw="' + esc(u.user) + '">Cambiar contraseña</button>' +
+        '<button class="btn btn--danger" type="button" data-udel="' + esc(u.user) + '">Borrar</button></div></div>';
+    });
+    app.innerHTML = html + '</section><div style="height:60px"></div></main><dialog id="dlg"></dialog>';
+    document.getElementById("uf").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var f = e.target, err = document.getElementById("uerr"), btn = f.querySelector("button"); err.textContent = ""; btn.disabled = true;
+      api("/api/admin/users", { method: "POST", json: { user: f.user.value, password: f.pw.value } }).then(function (r) {
+        btn.disabled = false;
+        if (!r.ok) { err.textContent = r.error || "No se pudo crear."; return; }
+        toast("Usuario creado. Pasale el usuario y la contraseña al dueño."); users = null; render();
+      });
+    });
+  }
+  function userPassword(name) {
+    var dlg = document.getElementById("dlg");
+    dlg.innerHTML = '<form method="dialog" id="pf"><div class="mhead"><h3 style="font-size:var(--fs-lg)">Nueva contraseña para ' + esc(name) + '</h3><button class="ico" value="cancel" aria-label="Cerrar">' + I.x + '</button></div>' +
+      '<div class="mbody"><label>Contraseña nueva<input type="password" name="pw" minlength="8" autocomplete="new-password" required placeholder="Mínimo 8 caracteres"></label>' +
+      '<p class="help" style="margin:0">Se cierran las sesiones abiertas de ese usuario.</p><p class="err" id="perr" role="alert"></p></div>' +
+      '<div class="mfoot"><span></span><span style="display:flex;gap:12px"><button class="btn btn--ghost" value="cancel">Cancelar</button><button class="btn" type="button" id="pok">Guardar</button></span></div></form>';
+    var f = document.getElementById("pf");
+    document.getElementById("pok").addEventListener("click", function () {
+      var b = this; b.disabled = true;
+      api("/api/admin/users", { method: "PUT", json: { user: name, password: f.pw.value } }).then(function (r) {
+        b.disabled = false;
+        if (!r.ok) { document.getElementById("perr").textContent = r.error || "No se pudo cambiar."; return; }
+        dlg.close(); toast("Contraseña cambiada.");
+      });
+    });
+    dlg.showModal(); f.pw.focus();
+  }
+  function userDelete(name, btn) {
+    if (!confirm("¿Borrar el usuario " + name + "? No va a poder entrar más al panel.")) return;
+    btn.disabled = true;
+    api("/api/admin/users", { method: "DELETE", json: { user: name } }).then(function (r) {
+      if (!r.ok) { btn.disabled = false; return alert(r.error || "No se pudo borrar."); }
+      toast("Usuario borrado."); users = null; render();
     });
   }
 

@@ -1,5 +1,5 @@
-// POST /api/admin/login { password } — inicia sesión en el panel. DELETE cierra sesión. GET dice si hay sesión.
-import { checkPassword, makeCookie, clearCookie, isAdmin, tooManyAttempts, sameOrigin } from "../../../lib/auth.js";
+// POST /api/admin/login { user, password } — inicia sesión en el panel. DELETE cierra sesión. GET dice si hay sesión.
+import { login, makeCookie, clearCookie, getSession, tooManyAttempts, sameOrigin } from "../../../lib/auth.js";
 import { json } from "../../../lib/shop.js";
 
 export async function onRequestPost({ request, env }) {
@@ -8,10 +8,10 @@ export async function onRequestPost({ request, env }) {
   const ip = request.headers.get("cf-connecting-ip") || "local";
   if (await tooManyAttempts(env, ip)) return json({ error: "Demasiados intentos. Probá de nuevo en 15 minutos." }, 429);
   const body = await request.json().catch(() => ({}));
-  const role = await checkPassword(env, body.password);
-  if (!role) return json({ error: "Contraseña incorrecta." }, 401);
-  const res = json({ ok: true, role });
-  res.headers.append("set-cookie", await makeCookie(env, role));
+  const s = await login(env, body.user, body.password);
+  if (!s) return json({ error: "Usuario o contraseña incorrectos." }, 401);
+  const res = json({ ok: true, role: s.role, user: s.user });
+  res.headers.append("set-cookie", await makeCookie(env, s));
   return res;
 }
 
@@ -23,6 +23,6 @@ export async function onRequestDelete({ request }) {
 }
 
 export async function onRequestGet({ request, env }) {
-  const role = await isAdmin(request, env);
-  return json({ admin: !!role, role: role || null, configured: !!env.ADMIN_PASSWORD, storage: !!env.DATA });
+  const s = await getSession(request, env);
+  return json({ admin: !!s, role: s?.role || null, user: s?.user || null, configured: !!env.ADMIN_PASSWORD, storage: !!env.DATA });
 }
