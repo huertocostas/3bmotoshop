@@ -119,16 +119,11 @@ section[id]{scroll-margin-top:64px}
 .about__text p{color:var(--text-2);font-size:17px;max-width:52ch}
 .about__text p+p{margin-top:16px}
 .about__text strong{color:var(--text);font-weight:500}
-.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin-top:32px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.facts div{background:var(--bg);padding:16px}
-.facts b{display:block;font:600 17px/1.2 var(--display);font-stretch:112%}
-.facts small{color:var(--muted);font-size:14px}
 .about__img{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:3/4;background:var(--card)}
 .about__img img{width:100%;height:100%;object-fit:cover}
 .about__img::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line);background:linear-gradient(180deg,transparent 65%,rgba(12,13,22,.55))}
 .about__tag{position:absolute;left:16px;bottom:16px;z-index:2;background:rgba(12,13,22,.8);padding:8px 12px;border-radius:8px;color:var(--text)}
 @media (max-width:860px){.about{grid-template-columns:1fr}.about__img{aspect-ratio:4/5;max-height:620px}}
-@media (max-width:420px){.facts{grid-template-columns:1fr}}
 
 /* tipos */
 .cat{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
@@ -143,8 +138,9 @@ section[id]{scroll-margin-top:64px}
 .card--wide .ico{grid-row:1/3}
 .card--wide .btn{grid-column:3;grid-row:1/3}
 .card svg.ico{width:24px;height:24px;color:var(--text-2);stroke-width:1.5}
+.card--span{grid-column:span 2}
 @media (max-width:960px){.cat{grid-template-columns:1fr 1fr}}
-@media (max-width:600px){.cat{grid-template-columns:1fr}.card--wide{grid-column:auto;display:flex}.card--wide .btn{align-self:flex-start;margin-top:8px}}
+@media (max-width:600px){.cat{grid-template-columns:1fr}.card--span{grid-column:auto}.card--wide{grid-column:auto;display:flex}.card--wide .btn{align-self:flex-start;margin-top:8px}}
 
 /* catálogo */
 .cat-hint{color:var(--muted);margin:-16px 0 24px;font-size:15px}
@@ -320,9 +316,6 @@ section[id]{scroll-margin-top:64px}
 @media (max-width:420px){.foot__grid{grid-template-columns:1fr}}
 
 /* WhatsApp flotante */
-.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;width:56px;height:56px;border-radius:50%;background:#25D366;display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4);transition:transform var(--fast) var(--ease)}
-.fab:active{transform:scale(.96)}
-.fab svg{width:28px;height:28px;color:#fff}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
@@ -330,7 +323,7 @@ section[id]{scroll-margin-top:64px}
 /* ---- Capa Apple: misma paleta de la marca, criterios de diseño de Apple ---- */
 :root{--sheet:cubic-bezier(.32,.72,0,1);--press:100ms}
 /* Tipografía del sistema (SF Pro en Apple, Segoe en Windows): tracking según tamaño, sin estirar */
-h1,h2,h3,.brands__track span,.facts b{font-stretch:normal}
+h1,h2,h3,.brands__track span{font-stretch:normal}
 .hero h1{letter-spacing:-.035em;line-height:1.03}
 h2{letter-spacing:-.025em;line-height:1.06}
 h3{letter-spacing:-.012em}
@@ -338,7 +331,7 @@ body{letter-spacing:-.003em}
 .mono,.sz li,.kicker,small{letter-spacing:.01em}
 /* Botones cápsula con respuesta al presionar (al tocar, no al soltar) */
 .btn,.add{border-radius:980px;transition:background-color var(--fast) var(--ease),transform var(--press) ease-out}
-.btn:active,.add:active,.ask:active,.cartbtn:active,.x:active,.fab:active,.opt:active,.mayswitch:active{transform:scale(.97);transition-duration:var(--press)}
+.btn:active,.add:active,.ask:active,.cartbtn:active,.x:active,.opt:active,.mayswitch:active{transform:scale(.97);transition-duration:var(--press)}
 .ask,.cartbtn,.x{border-radius:50%;transition:background-color var(--fast) var(--ease),color var(--fast) var(--ease),transform var(--press) ease-out}
 .add{padding:0 16px}
 .line select,.form input,.form textarea,.opt,.mayswitch,.maynote{border-radius:12px}
@@ -364,7 +357,7 @@ body{letter-spacing:-.003em}
 @media (prefers-reduced-motion:reduce){
   .ficha[open]{animation:fade-in 200ms ease}
   .drawer__panel{transition:opacity 200ms ease}
-  .btn:active,.add:active,.ask:active,.cartbtn:active,.x:active,.fab:active,.opt:active,.mayswitch:active{transform:none}
+  .btn:active,.add:active,.ask:active,.cartbtn:active,.x:active,.opt:active,.mayswitch:active{transform:none}
 }
 @media (prefers-reduced-transparency:reduce){
   .top,.top.is-solid{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -426,12 +419,7 @@ body{letter-spacing:-.003em}
       <p class="kicker">El local</p>
       <h2 style="margin:12px 0 24px">Cascos y accesorios en El Morterito</h2>
       <p><strong>3B Moto Shop</strong> es una casa de cascos y accesorios para moto en Santiago del Estero capital. Atendemos al que busca su primer casco y al que compra para revender.</p>
-      <p>Trabajamos con cascos certificados en varios estilos y talles, con ingresos de mercadería seguidos. Si no podés venir, consultá por WhatsApp y te lo mandamos a donde estés.</p>
-      <div class="facts">
-        <div><b>Por menor</b><small>Para tu moto</small></div>
-        <div><b>Por mayor</b><small>Canal mayorista aparte</small></div>
-        <div><b>Envíos</b><small>A todo el país</small></div>
-      </div>
+      <p>Trabajamos con cascos certificados en varios estilos y talles, con ingresos de mercadería seguidos.</p>
     </div>
     <div class="about__img rv">
       <div class="layer"><img src="img/shelves-960.webp" srcset="img/shelves-640.webp 640w, img/shelves-960.webp 960w" sizes="(max-width:860px) 92vw, 45vw" width="960" height="1280" loading="lazy" decoding="async" alt="Estantería con cascos integrales, rebatibles y de cross en distintos colores"></div>
@@ -451,8 +439,7 @@ body{letter-spacing:-.003em}
       <article class="card rv"><h3>Rebatibles</h3><p>Mentonera que se levanta: la comodidad de un abierto con la protección de un integral.</p></article>
       <article class="card rv"><h3>Cascos abiertos</h3><p>Livianos y frescos para el calor santiagueño. Hay modelos que traen visor transparente adicional.</p></article>
       <article class="card rv"><h3>Accesorios</h3><p>Lo que acompaña al casco y a la moto. Preguntá por lo que necesites.</p></article>
-      <article class="card rv"><h3>Guía de talles</h3><p>¿Pedís desde otra provincia? Medí el contorno de tu cabeza con un centímetro, a un dedo por encima de las cejas y sobre las orejas. Mandanos la medida y te confirmamos el talle según el modelo.</p><a class="mono" href="https://wa.me/543856229058?text=Hola!%20Quiero%20consultar%20el%20talle%20de%20un%20casco.%20Mi%20medida%20es%3A%20" target="_blank" rel="noopener">Consultar talle por WhatsApp</a></article>
-      <article class="card rv"><h3>Envíos</h3><p>Hacemos envíos a todo el país. Consultá costo y tiempos por WhatsApp.</p></article>
+      <article class="card card--span rv"><h3>Guía de talles</h3><p>¿Pedís desde otra provincia? Medí el contorno de tu cabeza con un centímetro, a un dedo por encima de las cejas y sobre las orejas. Mandanos la medida y te confirmamos el talle según el modelo.</p><a class="mono" href="https://wa.me/543856229058?text=Hola!%20Quiero%20consultar%20el%20talle%20de%20un%20casco.%20Mi%20medida%20es%3A%20" target="_blank" rel="noopener">Consultar talle por WhatsApp</a></article>
       <article class="card card--wide rv">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>
         <h3>Venta mayorista</h3>
@@ -485,7 +472,7 @@ body{letter-spacing:-.003em}
       <p class="kicker">Envíos</p>
       <h2 id="envioTitle">Hasta tu puerta, en todo el país</h2>
       <p>Despachamos desde Santiago del Estero. Elegí tu casco en la web, pagá con Mercado Pago y coordinamos el envío por WhatsApp.</p>
-      <div class="envio__cta"><a class="btn" href="#catalogo">Ver catálogo</a><a class="btn btn--ghost" href="https://wa.me/543856229058?text=Hola!%20Quiero%20consultar%20el%20costo%20de%20env%C3%ADo%20a%20" target="_blank" rel="noopener">Consultar envío</a></div>
+      <div class="envio__cta"><a class="btn" href="https://wa.me/543856229058?text=Hola!%20Quiero%20consultar%20el%20costo%20de%20env%C3%ADo%20a%20" target="_blank" rel="noopener">Consultar envío</a></div>
     </div>
   </div>
 </section>
@@ -535,7 +522,6 @@ body{letter-spacing:-.003em}
           <p>Entre San Martín y Pedro León Gallo, Santiago del Estero capital (4200).</p>
           <div class="map__actions">
             <a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=-27.7924045,-64.2626092" target="_blank" rel="noopener">Cómo llegar</a>
-            <a class="btn btn--ghost" href="https://www.google.com/maps/search/?api=1&amp;query=-27.7924045,-64.2626092" target="_blank" rel="noopener">Abrir en Google Maps</a>
           </div>
         </div>
       </div>
@@ -549,7 +535,7 @@ body{letter-spacing:-.003em}
     <p class="kicker">Contacto</p>
     <p class="foot__big" style="margin-top:18px">Escribinos<br><a href="tel:+543856229058">385 622-9058</a></p>
     <div class="foot__grid">
-      <div><h4>Teléfono / WhatsApp</h4><a href="tel:+543856229058">0385 622-9058</a><a href="https://wa.me/543856229058" target="_blank" rel="noopener">Abrir WhatsApp</a></div>
+      <div><h4>WhatsApp</h4><a href="https://wa.me/543856229058" target="_blank" rel="noopener">Abrir WhatsApp</a></div>
       <div><h4>Mayorista</h4><a href="tel:+543854117240">0385 411-7240</a><a href="https://wa.me/543854117240" target="_blank" rel="noopener">WhatsApp mayorista</a></div>
       <div><h4>Dirección</h4><a href="https://www.google.com/maps/dir/?api=1&amp;destination=-27.7924045,-64.2626092" target="_blank" rel="noopener">Av. Moreno Sur 652<br>Santiago del Estero</a></div>
       <div><h4>Redes</h4><a href="https://www.instagram.com/3b.motoshop/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@3b.motoshop" target="_blank" rel="noopener">TikTok</a><a href="https://www.facebook.com/people/3B-Moto-Shop/61592117421662/" target="_blank" rel="noopener">Facebook</a></div>
@@ -567,7 +553,6 @@ body{letter-spacing:-.003em}
   </aside>
 </div>
 
-<a class="fab" href="https://wa.me/543856229058" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.7a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></a>
 
 <script>
 (function(){
