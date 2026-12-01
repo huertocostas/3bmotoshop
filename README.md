@@ -4,6 +4,7 @@ Sitio de una página para **3B Moto Shop**, casa de cascos certificados y acceso
 
 - `public/` — sitio estático (HTML/CSS/JS, imágenes, video).
 - `functions/api/` — funciones de Cloudflare Pages: `checkout` (Mercado Pago o reserva en efectivo) y `mp-webhook` (aviso de pagos aprobados).
+- Legales: `public/legal.html` (términos, privacidad, devoluciones, cookies) y `public/arrepentimiento.html` + `functions/api/arrepentimiento.js` (botón de arrepentimiento, Disposición 954/2025: da el código de gestión al instante, lo guarda en KV como `arr:<código>` y avisa por Telegram). Compra y consulta mayorista piden aceptar términos y privacidad (el servidor lo exige). El mapa de Google solo se carga con consentimiento (aviso de cookies, se cambia desde el pie).
 - `lib/` — lógica compartida (horarios, precios del servidor, aviso por Telegram). `lib/catalog.js` se genera solo.
 - `public/admin/` — **panel** en `/admin`: catálogo (precios, fotos, stock por talle, marcas, categorías) y **ventas** (marcar pagada/cancelada, stock bajo, más vendidos).
 - `tools/` — catálogo inicial (`catalogo.json` + `build_catalog.py`), que genera `lib/seed.js` y la versión estática de respaldo. Solo se usa si el catálogo de KV está vacío.

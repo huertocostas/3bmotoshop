@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Botón de arrepentimiento · 3B Moto Shop</title>
+<meta name="description" content="Arrepentite de tu compra online en 3B Moto Shop dentro de los 10 días, sin registrarte ni dar motivos.">
+<link rel="canonical" href="https://3bmotoshop.pages.dev/arrepentimiento">
+<meta name="theme-color" content="#08091A">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg-0:#08090f;--bg:#0c0d16;--card:#12131e;--raised:#1a1b28;--line:rgba(236,236,244,.08);--line-2:rgba(236,236,244,.16);--text:#ececf2;--text-2:#a7a9bb;--muted:#868aa0;--accent:#3fe0f5;--bad:#e5484d;
+  --body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--gutter:clamp(16px,4vw,48px);
+  --fs-sm:14px;--fs-md:16px;--fs-xl:clamp(20px,2.4vw,24px);--fs-2xl:clamp(28px,3.4vw,40px);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 var(--fs-md)/1.6 var(--body);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.wrap{max-width:560px;margin-inline:auto;padding-inline:var(--gutter)}
+header{border-bottom:1px solid var(--line);background:var(--bg-0)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px;max-width:1240px}
+header a{color:var(--text-2);text-decoration:none;font-size:var(--fs-sm)}
+header img{height:32px;width:auto;display:block}
+main{padding-block:48px 96px}
+h1{font-size:var(--fs-2xl);line-height:1.1;letter-spacing:-.02em;margin:0 0 12px;font-weight:600}
+p{margin:0 0 12px;color:var(--text-2)}
+form{display:grid;gap:16px;margin-top:28px}
+label{display:grid;gap:4px;font-size:var(--fs-sm);color:var(--text-2)}
+input,textarea{min-height:48px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-0);color:var(--text);padding:0 12px;font:400 var(--fs-md) var(--body)}
+textarea{padding:12px;min-height:96px;resize:vertical}
+input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.hp{position:absolute;left:-9999px}
+.btn{min-height:48px;border:0;border-radius:12px;background:var(--text);color:var(--bg-0);font:500 var(--fs-md) var(--body);cursor:pointer}
+.btn:disabled{opacity:.6;cursor:default}
+.err{color:var(--bad);font-size:var(--fs-sm);min-height:20px;margin:0}
+.small{font-size:var(--fs-sm);color:var(--muted)}
+.done{border:1px solid var(--line-2);border-radius:16px;padding:24px;background:var(--card);margin-top:28px}
+.code{display:block;font-size:var(--fs-xl);font-weight:600;color:var(--text);margin:8px 0 12px;letter-spacing:.02em}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a href="/"><img src="img/logo-88.webp" width="142" height="32" alt="3B Moto Shop"></a><a href="/">Volver a la tienda</a></div></header>
+<main class="wrap">
+  <h1>Botón de arrepentimiento</h1>
+  <p>Si compraste por la web, podés cancelar la compra dentro de los 10 días corridos desde que recibiste el producto o desde la compra, sin dar motivos. No hace falta registrarte. Más detalles en <a href="/legal#devoluciones">cambios y devoluciones</a>.</p>
+  <form id="f" novalidate>
+    <label>Nombre y apellido<input name="name" autocomplete="name" required maxlength="120"></label>
+    <label>Teléfono o email<input name="contact" autocomplete="tel" required maxlength="120"></label>
+    <label>Número de pedido, si lo tenés<input name="order" maxlength="20" placeholder="Por ejemplo, V-0012"></label>
+    <label>Comentario (opcional)<textarea name="detail" maxlength="500" placeholder="Qué producto querés devolver"></textarea></label>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="small">Usamos estos datos solo para gestionar tu arrepentimiento. Ver <a href="/legal#privacidad">privacidad</a>.</p>
+    <button class="btn" type="submit">Enviar arrepentimiento</button>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+  <div class="done" id="done" hidden>
+    <p>Recibimos tu pedido de arrepentimiento. Este es tu código de gestión:</p>
+    <b class="code" id="code"></b>
+    <p>Guardalo. Te contactamos por el teléfono o email que dejaste para coordinar la devolución y el reembolso.</p>
+  </div>
+</main>
+<script>
+(function () {
+  var f = document.getElementById("f"), err = document.getElementById("err");
+  f.addEventListener("submit", function (e) {
+    e.preventDefault();
+    err.textContent = "";
+    var el = f.elements; // f.name sería el atributo name del form, no el campo
+    var data = { name: el.name.value, contact: el.contact.value, order: el.order.value, detail: el.detail.value, website: el.website.value };
+    if (data.name.trim().length < 2) { err.textContent = "Escribí tu nombre."; return; }
+    if (data.contact.trim().length < 6) { err.textContent = "Dejanos un teléfono o email para contactarte."; return; }
+    var b = f.querySelector("button"); b.disabled = true; b.textContent = "Enviando…";
+    fetch("/api/arrepentimiento", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok || !res.j.ok) throw new Error((res.j && res.j.error) || "No se pudo enviar.");
+        document.getElementById("code").textContent = res.j.code;
+        f.hidden = true; document.getElementById("done").hidden = false;
+      })
+      .catch(function (x) { err.textContent = x.message || "Sin conexión. Probá de nuevo o escribinos por WhatsApp al 385 622-9058."; b.disabled = false; b.textContent = "Enviar arrepentimiento"; });
+  });
+})();
+</script>
+</body>
+</html>

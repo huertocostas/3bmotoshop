@@ -3,7 +3,7 @@
   var d = document, KEY = "3b-cart", WA = "543856229058";
   var TALLES = ["XS", "S", "M", "L", "XL", "XXL"];
   var cart = load();
-  var state = { view: "cart", customer: { name: "", dni: "", phone: "" }, delivery: "retiro", method: "mp", error: "", busy: false, result: null, may: false };
+  var state = { view: "cart", customer: { name: "", dni: "", phone: "" }, delivery: "retiro", method: "mp", error: "", busy: false, result: null, may: false, accept: false };
   var drawer = d.getElementById("drawer"), body = d.getElementById("drawerBody"), foot = d.getElementById("drawerFoot");
   var count = d.getElementById("cartCount"), openBtn = d.getElementById("cartOpen"), lastFocus = null;
   var title = d.getElementById("drawerTitle");
@@ -79,7 +79,7 @@
       opt("delivery", "envio", "Envío a domicilio", "A todo el país. El costo se coordina por WhatsApp") + "</fieldset>" +
       '<fieldset class="opts"><legend>Forma de pago</legend>' +
       opt("method", "mp", "Mercado Pago", "Tarjeta de crédito, débito o dinero en cuenta") +
-      opt("method", "efectivo", "Efectivo en el local", "Reservás ahora y pagás cuando pasás a buscarlo") + "</fieldset></form>";
+      opt("method", "efectivo", "Efectivo en el local", "Reservás ahora y pagás cuando pasás a buscarlo") + "</fieldset>" + accept() + "</form>";
     body.innerHTML = h;
     var label = state.method === "mp" ? "Pagar con Mercado Pago" : "Reservar y pagar en el local";
     foot.innerHTML = '<div class="total"><span>Total</span><b>' + money(total()) + "</b></div>" +
@@ -96,7 +96,7 @@
       '<label>Teléfono / WhatsApp<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="385 ..." value="' + esc(state.customer.phone) + '"></label>' +
       '<label>Ciudad<input name="ciudad" autocomplete="address-level2" maxlength="80" value="' + esc(may.ciudad) + '"></label>' +
       '<label>' + (n ? "¿Algo más? (cantidades, otros modelos)" : "¿Qué querés comprar?") + '<textarea name="message" rows="3" maxlength="1000" placeholder="Modelos, talles y cantidades">' + esc(may.message) + "</textarea></label>" +
-      '<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"></form>';
+      '<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">' + accept() + "</form>";
     foot.innerHTML = '<button class="btn pay btn--wa" type="button" id="mayBtn"' + (state.busy ? " disabled" : "") + ">" + (state.busy ? "Enviando…" : "Consultar precio por WhatsApp") + "</button>" +
       (state.error ? '<p class="err" role="alert">' + esc(state.error) + "</p>" : "");
     d.getElementById("mayBtn").addEventListener("click", submitMay);
@@ -107,13 +107,14 @@
     if (!/^\d{7,8}$/.test(state.customer.dni.replace(/\D/g, ""))) { state.error = "Escribí tu DNI (7 u 8 números, sin puntos)."; return render(); }
     if (state.customer.phone.replace(/\D/g, "").length < 8) { state.error = "Escribí un teléfono válido."; return render(); }
     if (!cart.length && may.message.trim().length < 3) { state.error = "Contanos qué querés comprar y cuántas unidades."; return render(); }
+    if (!state.accept) { state.error = NEED_ACCEPT; return render(); }
     // La pestaña de WhatsApp se abre ya, en el mismo toque (si se abre después del pedido, el navegador la bloquea).
     var win = null; try { win = window.open("", "_blank"); } catch (e) {}
     state.busy = true; render();
     var hp = d.querySelector('#mayForm [name="website"]');
     fetch("/api/mayorista", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ customer: { name: state.customer.name, dni: state.customer.dni, phone: state.customer.phone, ciudad: may.ciudad }, message: may.message,
+      body: JSON.stringify({ customer: { name: state.customer.name, dni: state.customer.dni, phone: state.customer.phone, ciudad: may.ciudad }, message: may.message, accept: true,
         items: cart.map(function (l) { return { id: l.id, qty: l.qty, talle: l.talle }; }), website: hp ? hp.value : "" })
     }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
@@ -136,6 +137,11 @@
     var sw = d.getElementById("maySw"); if (sw) sw.focus();
   });
 
+  // Consentimiento para usar los datos (Ley 25.326): obligatorio en los dos formularios.
+  function accept() {
+    return '<label class="acc"><input type="checkbox" name="accept"' + (state.accept ? " checked" : "") + '> <span>Acepto los <a href="/legal#terminos" target="_blank" rel="noopener">términos y condiciones</a> y la <a href="/legal#privacidad" target="_blank" rel="noopener">política de privacidad</a>, y que usen mis datos para gestionar este pedido.</span></label>';
+  }
+  var NEED_ACCEPT = "Aceptá los términos y la política de privacidad para seguir.";
   function opt(name, val, title, sub) {
     return '<label class="opt"><input type="radio" name="' + name + '" value="' + val + '"' + (state[name] === val ? " checked" : "") + "><span>" + title + "</span><small>" + sub + "</small></label>";
   }
@@ -150,6 +156,7 @@
     var t = ev.target;
     if (t.matches("select[data-i]")) { cart[+t.getAttribute("data-i")].talle = t.value; t.classList.toggle("need", !t.value); save(); }
     if (t.name === "delivery" || t.name === "method") { state[t.name] = t.value; render(); }
+    if (t.name === "accept") state.accept = t.checked;
   });
   body.addEventListener("input", function (ev) { var t = ev.target; if (t.name === "name" || t.name === "phone" || t.name === "dni") state.customer[t.name] = t.value; if (t.name === "ciudad" || t.name === "message") may[t.name] = t.value; });
 
@@ -157,12 +164,14 @@
     state.error = "";
     var miss = cart.find(function (l) { return l.s && !l.talle; });
     if (miss) { state.error = 'Elegí el talle de "' + miss.name + '".'; return render(); }
-    if (state.customer.name.trim().split(/\s+/).length < 2) { state.error = "Escribí tu nombre y apellido."; return render(); }    if (state.customer.phone.replace(/\D/g, "").length < 8) { state.error = "Escribí un teléfono válido."; return render(); }
+    if (state.customer.name.trim().split(/\s+/).length < 2) { state.error = "Escribí tu nombre y apellido."; return render(); }
+    if (state.customer.phone.replace(/\D/g, "").length < 8) { state.error = "Escribí un teléfono válido."; return render(); }
+    if (!state.accept) { state.error = NEED_ACCEPT; return render(); }
     state.busy = true; render();
     var hp = d.querySelector('#coForm [name="website"]');
     fetch("/api/checkout", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ items: cart.map(function (l) { return { id: l.id, qty: l.qty, talle: l.talle }; }), customer: state.customer, delivery: state.delivery, method: state.method, website: hp ? hp.value : "" })
+      body: JSON.stringify({ items: cart.map(function (l) { return { id: l.id, qty: l.qty, talle: l.talle }; }), customer: state.customer, delivery: state.delivery, method: state.method, accept: true, website: hp ? hp.value : "" })
     }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
         state.busy = false;

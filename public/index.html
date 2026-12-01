@@ -224,6 +224,9 @@ section[id]{scroll-margin-top:64px}
 .opt small{color:var(--muted);font-size:var(--fs-sm)}
 .opt:has(input:checked){border-color:var(--accent);background:var(--raised)}
 .hp{position:absolute;left:-9999px}
+.acc{display:flex!important;gap:8px;align-items:flex-start;font-size:var(--fs-sm);line-height:20px;color:var(--text-2);cursor:pointer}
+.acc input{flex:none;width:18px;height:18px;min-height:0!important;margin:1px 0 0;padding:0;accent-color:var(--accent)}
+.acc a{color:var(--accent)}
 .total{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
 .total b{font:600 var(--fs-xl)/1 var(--body);font-variant-numeric:tabular-nums}
 .pay{width:100%;justify-content:center}
@@ -318,6 +321,23 @@ section[id]{scroll-margin-top:64px}
 .map{display:flex;flex-direction:column;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
 .map__frame{position:relative;flex:1;min-height:240px;background:var(--raised);border-bottom:1px solid var(--line)}
 .map__frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;filter:invert(.9) hue-rotate(180deg) saturate(.5) contrast(.95)}
+.map__load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;border:0;background:transparent;color:var(--text);font:500 var(--fs-md)/1.4 var(--body);cursor:pointer}
+.map__load small{color:var(--muted);font-size:var(--fs-sm);font-weight:400}
+.map__load:hover{background:#202232}
+/* aviso de cookies */
+.ck{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;max-width:440px;margin-left:auto;padding:20px;border-radius:16px;background:var(--card);border:1px solid var(--line-2);box-shadow:0 16px 40px rgba(0,0,0,.45);display:grid;gap:12px;font-size:var(--fs-sm);color:var(--text-2)}
+.ck[hidden]{display:none}
+.ck b{color:var(--text);font-size:var(--fs-md);font-weight:600}
+.ck a{color:var(--accent)}
+.ck label{display:flex;gap:8px;align-items:center;color:var(--text)}
+.ck input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.ck__act{display:flex;flex-wrap:wrap;gap:8px}
+.ck__act .btn{flex:1;min-height:44px;font-size:var(--fs-sm);padding:0 12px}
+/* links legales del pie */
+.foot__links{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:40px;font-size:var(--fs-sm)}
+.foot__links a{color:var(--text-2);text-decoration:none}
+.foot__links a:hover{color:var(--accent)}
+.foot__arr{margin-top:24px}
 .map__face{display:flex;flex-direction:column;gap:12px;padding:clamp(24px,3vw,32px)}
 .map__face address{font:600 var(--fs-2xl)/1.08 var(--display);font-style:normal;letter-spacing:-.02em}
 .map__face p{color:var(--text-2)}
@@ -538,7 +558,7 @@ body{letter-spacing:-.003em}
         <p class="note">Estamos dentro del mercado El Morterito. En feriados el horario puede variar: confirmá por WhatsApp antes de ir.</p>
       </div>
       <div class="map rv" id="ubicacion">
-        <div class="map__frame"><iframe title="Mapa: 3B Moto Shop, Av. Moreno Sur 652, Santiago del Estero" src="https://www.google.com/maps?q=-27.7924045,-64.2626092&amp;z=16&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
+        <div class="map__frame" id="mapFrame"><button class="map__load" type="button" data-map>Ver mapa<small>Se carga desde Google Maps, que puede guardar cookies</small></button></div>
         <div class="map__face">
           <p class="kicker">El Morterito · Santiago del Estero</p>
           <address><a href="https://www.google.com/maps/dir/?api=1&amp;destination=-27.7924045,-64.2626092" target="_blank" rel="noopener" style="text-decoration:none">Av. Moreno Sur 652</a></address>
@@ -560,6 +580,8 @@ body{letter-spacing:-.003em}
       <div><h4>Dirección</h4><a href="https://www.google.com/maps/dir/?api=1&amp;destination=-27.7924045,-64.2626092" target="_blank" rel="noopener">Av. Moreno Sur 652<br>Santiago del Estero</a></div>
       <div><h4>Redes</h4><a href="https://www.instagram.com/3b.motoshop/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@3b.motoshop" target="_blank" rel="noopener">TikTok</a><a href="https://www.facebook.com/people/3B-Moto-Shop/61592117421662/" target="_blank" rel="noopener">Facebook</a></div>
     </div>
+    <a class="btn btn--ghost foot__arr" href="/arrepentimiento">Botón de arrepentimiento</a>
+    <nav class="foot__links" aria-label="Información legal"><a href="/legal#terminos">Términos y condiciones</a><a href="/legal#privacidad">Política de privacidad</a><a href="/legal#devoluciones">Cambios y devoluciones</a><a href="/legal#cookies">Cookies</a><a href="#cookies" data-ckopen>Preferencias de cookies</a></nav>
     <div class="foot__legal"><img src="img/logo-88.webp" width="160" height="36" alt="3B Moto Shop" loading="lazy" style="height:36px;width:auto"><span>© <span id="yr">2026</span> 3B Moto Shop · Santiago del Estero, Argentina</span><a href="#inicio" style="text-decoration:none">Volver arriba</a></div>
   </div>
 </footer>
@@ -597,6 +619,36 @@ body{letter-spacing:-.003em}
   vid();
   if('IntersectionObserver' in window){new IntersectionObserver(function(es){es.forEach(function(e){if(reduce.matches)return;e.isIntersecting?v.play().catch(function(){}):v.pause()})}).observe(v)}
 
+})();
+</script>
+<div class="ck" id="ck" role="dialog" aria-labelledby="ckT" hidden>
+  <b id="ckT">Cookies</b>
+  <p style="margin:0">Usamos solo lo necesario para que funcione el carrito. El mapa de Google Maps es opcional y puede guardar cookies de Google. <a href="/legal#cookies">Más información</a></p>
+  <label><input type="checkbox" checked disabled> Necesarias (carrito)</label>
+  <label><input type="checkbox" id="ckMaps"> Mapa de Google Maps</label>
+  <div class="ck__act"><button class="btn btn--ghost" type="button" data-ck="none">Solo necesarias</button><button class="btn btn--ghost" type="button" data-ck="save">Guardar</button><button class="btn" type="button" data-ck="all">Aceptar todo</button></div>
+</div>
+<script>
+// Preferencias de cookies: el mapa de Google solo se carga con consentimiento. Se puede cambiar desde el pie.
+(function(){
+  var K='3b-cookies',d=document,box=d.getElementById('ck'),maps=d.getElementById('ckMaps'),frame=d.getElementById('mapFrame'),ph=frame?frame.innerHTML:'';
+  var SRC='https://www.google.com/maps?q=-27.7924045,-64.2626092&z=16&output=embed';
+  function get(){try{return JSON.parse(localStorage.getItem(K))}catch(e){return null}}
+  function apply(v){
+    if(!frame)return;var has=frame.querySelector('iframe');
+    if(v&&v.maps&&!has){var f=d.createElement('iframe');f.title='Mapa: 3B Moto Shop, Av. Moreno Sur 652, Santiago del Estero';f.src=SRC;f.loading='lazy';f.referrerPolicy='no-referrer-when-downgrade';f.allowFullscreen=true;frame.textContent='';frame.appendChild(f)}
+    if(!(v&&v.maps)&&has)frame.innerHTML=ph;
+  }
+  function set(v){try{localStorage.setItem(K,JSON.stringify(v))}catch(e){}apply(v);box.hidden=true}
+  function show(){var c=get();maps.checked=!!(c&&c.maps);box.hidden=false;maps.focus()}
+  var v=get();apply(v);if(!v)box.hidden=false;
+  if(location.hash==='#cookies')show();
+  d.addEventListener('click',function(e){
+    var t=e.target.closest('[data-ck],[data-map],[data-ckopen]');if(!t)return;
+    if(t.hasAttribute('data-map'))return set({maps:true});
+    if(t.hasAttribute('data-ckopen')){e.preventDefault();return show()}
+    var k=t.getAttribute('data-ck');set({maps:k==='all'||(k==='save'&&maps.checked)});
+  });
 })();
 </script>
 <script src="cart.js" defer></script>

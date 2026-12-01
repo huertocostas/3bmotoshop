@@ -8,6 +8,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   let body;
   try { body = await request.json(); } catch { return json({ error: "Pedido inválido." }, 400); }
   if (body.website) return json({ error: "Pedido inválido." }, 400); // campo trampa anti-bots
+  if (body.accept !== true) return json({ error: "Aceptá los términos y la política de privacidad para seguir." }, 400);
 
   let order;
   try { order = priceOrder(body, await getCatalog(env)); } catch (e) { return json({ error: e.message }, 400); }

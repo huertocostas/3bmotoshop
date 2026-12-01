@@ -8,6 +8,7 @@ import { dbCreateConsulta } from "../../lib/db.js";
 export async function onRequestPost({ request, env, waitUntil }) {
   const body = await request.json().catch(() => null);
   if (!body || body.website) return json({ error: "Pedido inválido." }, 400); // campo trampa anti-bots
+  if (body.accept !== true) return json({ error: "Aceptá los términos y la política de privacidad para seguir." }, 400);
   const c = body.customer || {};
   const name = String(c.name || "").trim().replace(/\s+/g, " ").slice(0, 120);
   const [nombre, ...rest] = name.split(" ");
