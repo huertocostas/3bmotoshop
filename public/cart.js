@@ -225,6 +225,10 @@
       '<div class="ficha__foot"><span class="price">' + esc(card.querySelector(".price").textContent) + '</span><button class="btn" type="button" data-fadd>Agregar al carrito</button>' +
       (ask ? '<a class="btn btn--ghost" href="' + esc(ask.href) + '" target="_blank" rel="noopener">Consultar</a>' : "") + "</div></div>";
     sheet.showModal();
+    // La ficha crece desde la foto que se tocó (origen de la animación = centro de la foto, relativo a la ficha)
+    var from = (card.querySelector(".prod__img") || card).getBoundingClientRect(), to = sheet.getBoundingClientRect();
+    sheet.style.setProperty("--fx", (from.left + from.width / 2 - to.left) + "px");
+    sheet.style.setProperty("--fy", (from.top + from.height / 2 - to.top) + "px");
   }
   d.addEventListener("click", function (ev) {
     var hit = ev.target.closest(".prod__img, .prod h4");

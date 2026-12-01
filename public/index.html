@@ -25,8 +25,6 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/instrument.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/poster.webp" as="image" type="image/webp" fetchpriority="high">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Store","name":"3B Moto Shop","description":"Cascos certificados y accesorios para moto. Venta mayorista y minorista con envíos a todo el país.","url":"https://3bmotoshop.pages.dev/","image":"https://3bmotoshop.pages.dev/og.jpg","logo":"https://3bmotoshop.pages.dev/icon-512.png","telephone":"+54 385 622-9058","address":{"@type":"PostalAddress","streetAddress":"Av. Moreno Sur 652","addressLocality":"Santiago del Estero","postalCode":"4200","addressRegion":"Santiago del Estero","addressCountry":"AR"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],"opens":"09:00","closes":"13:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],"opens":"18:00","closes":"22:00"}],"geo":{"@type":"GeoCoordinates","latitude":-27.7924045,"longitude":-64.2626092},"hasMap":"https://www.google.com/maps/dir/?api=1&destination=-27.7924045,-64.2626092","sameAs":["https://www.instagram.com/3b.motoshop/","https://www.tiktok.com/@3b.motoshop","https://www.facebook.com/people/3B-Moto-Shop/61592117421662/"]}
@@ -43,9 +41,9 @@
   /* único acento: el cyan del logo */
   --accent:#3fe0f5;--on-accent:#06121a;
   --ok:#4cc38a;--warn:#e8b04b;--bad:#e5484d;
-  --display:"Archivo","Arial",system-ui,sans-serif;
-  --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,Roboto,sans-serif;
+  --body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
   --gutter:clamp(16px,4vw,48px);--max:1240px;
   --ease:cubic-bezier(.22,1,.36,1);--fast:160ms;--enter:400ms;
   color-scheme:dark;
@@ -330,6 +328,53 @@ section[id]{scroll-margin-top:64px}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+/* ---- Capa Apple: misma paleta de la marca, criterios de diseño de Apple ---- */
+:root{--sheet:cubic-bezier(.32,.72,0,1);--press:100ms}
+/* Tipografía del sistema (SF Pro en Apple, Segoe en Windows): tracking según tamaño, sin estirar */
+h1,h2,h3,.brands__track span,.facts b{font-stretch:normal}
+.hero h1{letter-spacing:-.035em;line-height:1.03}
+h2{letter-spacing:-.025em;line-height:1.06}
+h3{letter-spacing:-.012em}
+body{letter-spacing:-.003em}
+.mono,.sz li,.kicker,small{letter-spacing:.01em}
+/* Botones cápsula con respuesta al presionar (al tocar, no al soltar) */
+.btn,.add{border-radius:980px;transition:background-color var(--fast) var(--ease),transform var(--press) ease-out}
+.btn:active,.add:active,.ask:active,.cartbtn:active,.x:active,.fab:active,.opt:active,.mayswitch:active{transform:scale(.97);transition-duration:var(--press)}
+.ask,.cartbtn,.x{border-radius:50%;transition:background-color var(--fast) var(--ease),color var(--fast) var(--ease),transform var(--press) ease-out}
+.add{padding:0 16px}
+.line select,.form input,.form textarea,.opt,.mayswitch,.maynote{border-radius:12px}
+/* Superficies con esquinas más amplias */
+.card,.brand,.brand__head{border-radius:20px}
+.brand[open] .brand__head{border-radius:20px 20px 0 0}
+.prod{border-radius:16px}
+/* Barra superior: material translúcido siempre, el contenido pasa por debajo */
+.top{background:rgba(12,13,22,.6);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px)}
+.top.is-solid{background:rgba(12,13,22,.72);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px)}
+/* Carrito: hoja de material grueso con la curva de las hojas de iOS; entra y sale por el mismo lado */
+.drawer__bg{background:rgba(4,5,10,.5);transition:opacity 500ms var(--sheet)}
+.drawer__panel{background:rgba(18,19,30,.82);backdrop-filter:saturate(180%) blur(40px);-webkit-backdrop-filter:saturate(180%) blur(40px);border-left:1px solid rgba(236,236,244,.1);box-shadow:-24px 0 60px rgba(0,0,0,.45);transition:transform 500ms var(--sheet)}
+.drawer__top,.drawer__foot{border-color:rgba(236,236,244,.08)}
+/* Ficha de producto: nace desde la foto que se tocó y se materializa (escala + desenfoque del fondo) */
+.ficha{border-radius:24px;border-color:rgba(236,236,244,.12);box-shadow:0 30px 80px rgba(0,0,0,.55);transform-origin:var(--fx,50%) var(--fy,50%)}
+.ficha[open]{animation:ficha-in 450ms var(--sheet)}
+.ficha::backdrop{background:rgba(4,5,10,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:fade-in 300ms ease-out}
+.ficha .x{background:rgba(12,13,22,.55);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-color:rgba(236,236,244,.16)}
+@keyframes ficha-in{from{opacity:0;transform:scale(.6)}}
+@keyframes fade-in{from{opacity:0}}
+/* Accesibilidad: menos movimiento = fundido; menos transparencia = superficies sólidas */
+@media (prefers-reduced-motion:reduce){
+  .ficha[open]{animation:fade-in 200ms ease}
+  .drawer__panel{transition:opacity 200ms ease}
+  .btn:active,.add:active,.ask:active,.cartbtn:active,.x:active,.fab:active,.opt:active,.mayswitch:active{transform:none}
+}
+@media (prefers-reduced-transparency:reduce){
+  .top,.top.is-solid{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .drawer__panel{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .ficha::backdrop,.ficha .x{backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+@media (prefers-contrast:more){
+  .top,.drawer__panel{background:var(--bg-0);border-color:var(--line-2)}
 }
 </style>
 </head>
