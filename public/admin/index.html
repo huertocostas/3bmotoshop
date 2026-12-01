@@ -8,14 +8,11 @@
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <meta name="theme-color" content="#08091A">
 <style>
-@font-face{font-family:"Archivo";src:url(/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-@font-face{font-family:"Instrument Sans";src:url(/fonts/instrument.woff2) format("woff2");font-weight:400 600;font-display:swap}
-@font-face{font-family:"JetBrains Mono";src:url(/fonts/jbmono.woff2) format("woff2");font-weight:500;font-display:swap}
 :root{--ink:#0c0d16;--ink-2:#12131e;--ink-3:#1a1b28;--line:rgba(236,236,244,.1);--line-2:rgba(236,236,244,.16);--accent:#3fe0f5;--amber:#e8b04b;--red:#f08b8e;--green:#4cc38a;--bone:#ececf2;--text-2:#a7a9bb;--muted:#868aa0;--ease:cubic-bezier(.22,1,.36,1);color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--ink);color:var(--bone);font:400 16px/1.5 "Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--ink);color:var(--bone);font:400 16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
-h1,h2,h3{font-family:"Archivo",system-ui,sans-serif;font-stretch:112%;font-weight:600;margin:0;line-height:1.15;letter-spacing:-.01em}
+h1,h2,h3{font-family:var(--sans);font-weight:600;margin:0;line-height:1.15;letter-spacing:-.01em}
 .wrap{max-width:980px;margin:0 auto;padding:0 16px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border-radius:10px;border:0;background:var(--bone);color:var(--ink);font-weight:500;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background-color 160ms var(--ease),transform 160ms var(--ease)}.btn:hover{background:#fff}.btn:active{transform:scale(.98)}.btn svg{flex:none}
 .btn--ghost{background:var(--ink-3);box-shadow:inset 0 0 0 1px var(--line-2);color:var(--bone)}.btn--ghost:hover{background:#232535}
@@ -44,13 +41,13 @@ label{display:grid;gap:6px;font-size:14px;color:var(--muted)}
 .group{margin-top:24px}
 .group__head{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:6px}
 .group__head h2{font-size:20px;flex:1}
-.group__head small{color:var(--muted);font-family:system-ui;font-weight:400;text-transform:none;font-style:normal;font-size:13px;margin-left:8px}
+.group__head small{color:var(--muted);font-weight:400;text-transform:none;font-style:normal;font-size:13px;margin-left:8px}
 .ico{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:none;cursor:pointer;display:grid;place-items:center;color:var(--text-2);transition:background-color 160ms var(--ease),color 160ms var(--ease)}.ico:hover{background:var(--ink-3);color:var(--bone)}
 .ico[disabled]{opacity:.3;cursor:default}
 .row{display:grid;grid-template-columns:56px 1fr 130px auto auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(236,234,246,.06)}
 .row img,.row .noimg{width:56px;height:70px;border-radius:8px;object-fit:cover;background:var(--ink-3)}
 .row .nm{font-weight:600;line-height:1.25}
-.row .meta{font:500 12px/16px "JetBrains Mono",ui-monospace,monospace;color:var(--muted)}
+.row .meta{font:500 12px/16px var(--mono);color:var(--muted)}
 .row.off .nm,.row.off img{opacity:.45}
 .price{position:relative}
 .price span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
@@ -74,7 +71,7 @@ dialog::backdrop{background:rgba(4,5,15,.7)}
 .sizes{display:flex;gap:8px;flex-wrap:wrap}
 .chip{position:relative}
 .chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.chip span{display:inline-flex;align-items:center;justify-content:center;min-width:52px;min-height:40px;padding:0 12px;border-radius:8px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px;border:1px solid var(--line);color:var(--muted);font-weight:600}
+.chip span{display:inline-flex;align-items:center;justify-content:center;min-width:52px;min-height:40px;padding:0 12px;border-radius:8px;font-family:var(--mono);font-size:14px;border:1px solid var(--line);color:var(--muted);font-weight:600}
 .chip input:checked+span{background:var(--bone);border-color:var(--bone);color:var(--ink)}
 .chip input:focus-visible+span{outline:2px solid var(--accent)}
 .check{display:flex;gap:10px;align-items:center;color:var(--bone);font-size:15px}
@@ -93,7 +90,7 @@ input[type=file]{max-width:100%;font-size:14px}
 .tabs button:hover{color:var(--bone)}
 .tabs button[aria-current]{color:var(--bone);background:var(--ink-3)}
 .qty{display:grid;grid-template-columns:auto;gap:4px;width:72px}
-.qty span{font:600 13px/16px "JetBrains Mono",ui-monospace,monospace;color:var(--muted)}
+.qty span{font:600 13px/16px var(--mono);color:var(--muted)}
 .qty input{min-height:40px;text-align:center;font-variant-numeric:tabular-nums}
 #unico{width:120px}
 .venta{border-bottom:1px solid var(--line);padding:12px 0;display:grid;gap:8px}
@@ -103,8 +100,8 @@ input[type=file]{max-width:100%;font-size:14px}
 .vb a{color:var(--accent)}
 .va{display:flex;gap:8px;flex-wrap:wrap}
 .va .btn{min-height:36px;padding:0 14px;font-size:14px}
-.meta{font:500 12px/16px "JetBrains Mono",ui-monospace,monospace;color:var(--muted)}
-.badge{font:600 12px/16px "JetBrains Mono",ui-monospace,monospace;padding:2px 8px;border-radius:6px;background:var(--ink-3);color:var(--muted)}
+.meta{font:500 12px/16px var(--mono);color:var(--muted)}
+.badge{font:600 12px/16px var(--mono);padding:2px 8px;border-radius:6px;background:var(--ink-3);color:var(--muted)}
 .badge.pagada{color:var(--green)}
 .badge.pendiente{color:var(--amber)}
 .badge.cancelada{color:var(--red)}
@@ -117,6 +114,50 @@ input[type=file]{max-width:100%;font-size:14px}
 .tbl b{text-align:right;font-variant-numeric:tabular-nums}
 .tbl b.cero{color:var(--red)}
 @media (max-width:640px){.tabs{margin-left:0}.top img{display:none}}
+/* ---- Capa Apple (igual que la página): paleta de la marca, criterios de Apple ---- */
+:root{--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,Roboto,sans-serif;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;--sheet:cubic-bezier(.32,.72,0,1);--press:100ms}
+body{letter-spacing:-.003em}
+h1,h2,h3{letter-spacing:-.02em}
+.group__head h2{letter-spacing:-.015em}
+.meta,.row .meta,.badge,.chip span,.qty span,small{letter-spacing:.01em}
+/* Botones cápsula, respuesta al presionar */
+.btn{border-radius:980px;transition:background-color 160ms var(--ease),transform var(--press) ease-out}
+.btn:active:not([disabled]),.ico:active:not([disabled]),.tabs button:active,.chip:active,.sw:active{transform:scale(.97);transition-duration:var(--press)}
+.ico{border-radius:50%;transition:background-color 160ms var(--ease),color 160ms var(--ease),transform var(--press) ease-out}
+.tabs button{border-radius:980px;transition:background-color 160ms var(--ease),color 160ms var(--ease),transform var(--press) ease-out}
+input[type=text],input[type=number],input[type=password],input[type=search],select,textarea{border-radius:12px}
+input[type=search]{border-radius:980px;padding:0 18px}
+.chip span{border-radius:980px}
+.badge{border-radius:980px;padding:2px 10px}
+.row img,.row .noimg{border-radius:10px}
+.photo img,.photo .noimg{border-radius:14px}
+.login form{border-radius:24px;padding:36px;background:rgba(18,19,30,.8);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+/* Barra superior translúcida, el contenido pasa por debajo */
+.top{background:rgba(12,13,22,.62);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom-color:rgba(236,236,244,.08)}
+/* Editor: hoja que se materializa con la curva de iOS; fondo atenuado y desenfocado */
+dialog{border-radius:24px;border-color:rgba(236,236,244,.12);background:rgba(18,19,30,.9);backdrop-filter:saturate(180%) blur(40px);-webkit-backdrop-filter:saturate(180%) blur(40px);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+dialog[open]{animation:sheet-in 450ms var(--sheet)}
+dialog::backdrop{background:rgba(4,5,10,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:fade-in 300ms ease-out}
+.mhead,.mfoot{border-color:rgba(236,236,244,.08)}
+@keyframes sheet-in{from{opacity:0;transform:translateY(24px) scale(.96)}}
+@keyframes fade-in{from{opacity:0}}
+.toast{border-radius:980px;padding:12px 20px;background:rgba(26,27,40,.85);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);animation:toast-in 400ms var(--sheet)}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,16px)}}
+input[type=file]::file-selector-button{margin-right:12px;min-height:36px;padding:0 16px;border:0;border-radius:980px;background:var(--ink-3);box-shadow:inset 0 0 0 1px var(--line-2);color:var(--bone);font:500 14px var(--sans);cursor:pointer}
+input[type=file]::file-selector-button:hover{background:#232535}
+@media (prefers-reduced-motion:reduce){
+  dialog[open]{animation:fade-in 200ms ease}
+  .toast{animation:fade-in 200ms ease}
+  .btn:active,.ico:active,.tabs button:active,.chip:active,.sw:active{transform:none}
+}
+@media (prefers-reduced-transparency:reduce){
+  .top{background:var(--ink);backdrop-filter:none;-webkit-backdrop-filter:none}
+  dialog,.toast,.login form{background:var(--ink-2);backdrop-filter:none;-webkit-backdrop-filter:none}
+  dialog::backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+@media (prefers-contrast:more){
+  .top,dialog{background:var(--ink);border-color:var(--line-2)}
+}
 </style>
 </head>
 <body>
