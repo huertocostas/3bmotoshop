@@ -68,7 +68,7 @@
       return;
     }
     var h = linesHtml();
-    h += '<p class="note" style="font-size:13px;margin-top:10px">¿No sabés tu talle? <a href="#tipos" data-close style="color:var(--accent)">Mirá la guía de talles</a>. Confirmamos stock por WhatsApp.</p>';
+    h += '<p class="note" style="font-size:var(--fs-sm);margin-top:12px">¿No sabés tu talle? <a href="#tipos" data-close style="color:var(--accent)">Mirá la guía de talles</a>. Confirmamos stock por WhatsApp.</p>';
     h += maySwitch();
     h += '<form class="form" id="coForm" novalidate>' +
       '<label>Nombre y apellido<input name="name" autocomplete="name" required value="' + esc(state.customer.name) + '"></label>' +
@@ -178,7 +178,7 @@
     if (r.method === "mayorista") {
       body.innerHTML = '<div class="done"><p class="mono kicker" style="justify-content:center">Consulta registrada</p><p class="big">Mandá el mensaje en WhatsApp</p>' +
         "<p>Te abrimos WhatsApp con tu consulta ya escrita: solo tocá enviar. Te contestamos por ahí con los precios mayoristas.</p>" +
-        '<p style="font-size:13.5px">¿No se abrió? Tocá el botón de abajo.</p>' + (r.id ? '<span class="code">' + esc(r.id) + "</span>" : "") + "</div>";
+        '<p style="font-size:var(--fs-sm)">¿No se abrió? Tocá el botón de abajo.</p>' + (r.id ? '<span class="code">' + esc(r.id) + "</span>" : "") + "</div>";
       foot.innerHTML = '<a class="btn pay" href="https://wa.me/' + esc(r.wa) + "?text=" + encodeURIComponent(r.text || "") + '" target="_blank" rel="noopener">Abrir WhatsApp</a>' +
         '<button class="btn btn--ghost pay" type="button" id="mayBack">Volver al carrito</button>';
       d.getElementById("mayBack").addEventListener("click", function () { state.view = "cart"; state.may = false; render(); });
@@ -188,7 +188,7 @@
     if (r.method === "efectivo") {
       body.innerHTML = '<div class="done"><p class="mono kicker" style="justify-content:center">Reserva confirmada</p><p class="big">' + esc(r.when) + "</p>" +
         "<p>Pasá por <strong>" + esc(r.address) + "</strong> y pagás en efectivo al retirar.</p><p>Total: <strong>" + esc(r.total) + "</strong></p>" +
-        '<span class="code">' + esc(r.id) + '</span><p style="font-size:13.5px">Mostrá este número de pedido en el local.</p></div>';
+        '<span class="code">' + esc(r.id) + '</span><p style="font-size:var(--fs-sm)">Mostrá este número de pedido en el local.</p></div>';
       foot.innerHTML = '<a class="btn pay" href="' + wa + '" target="_blank" rel="noopener">Avisar por WhatsApp</a>';
       return;
     }
