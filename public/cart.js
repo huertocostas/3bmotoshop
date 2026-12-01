@@ -211,4 +211,30 @@
     history.replaceState(null, "", location.pathname + "#catalogo");
     badge(); open(true);
   } else badge();
+
+  // Ficha de producto: tocar la foto o el nombre abre la foto grande con descripción, talles y precio.
+  var sheet = d.createElement("dialog"); sheet.className = "ficha"; d.body.appendChild(sheet);
+  var fichaCard = null;
+  function ficha(card) {
+    fichaCard = card;
+    var img = card.querySelector(".prod__img img"), name = card.querySelector("h4").textContent;
+    var desc = card.querySelector(".prod__body p"), sz = card.querySelector(".sz"), ask = card.querySelector(".ask");
+    sheet.innerHTML = '<button class="x" type="button" data-fx aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>' +
+      (img ? '<img src="' + esc(img.getAttribute("src")) + '" alt="' + esc(name) + '" width="480" height="600">' : "") +
+      '<div class="ficha__body"><h3>' + esc(name) + "</h3>" + (desc ? "<p>" + esc(desc.textContent) + "</p>" : "") + (sz ? sz.outerHTML : "") +
+      '<div class="ficha__foot"><span class="price">' + esc(card.querySelector(".price").textContent) + '</span><button class="btn" type="button" data-fadd>Agregar al carrito</button>' +
+      (ask ? '<a class="btn btn--ghost" href="' + esc(ask.href) + '" target="_blank" rel="noopener">Consultar</a>' : "") + "</div></div>";
+    sheet.showModal();
+  }
+  d.addEventListener("click", function (ev) {
+    var hit = ev.target.closest(".prod__img, .prod h4");
+    if (hit) return ficha(hit.closest(".prod"));
+  });
+  d.addEventListener("keydown", function (ev) {
+    if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches && ev.target.matches(".prod__img")) { ev.preventDefault(); ficha(ev.target.closest(".prod")); }
+  });
+  sheet.addEventListener("click", function (ev) {
+    if (ev.target === sheet || ev.target.closest("[data-fx]")) return sheet.close(); // tocar afuera o la X cierra
+    if (ev.target.closest("[data-fadd]")) { sheet.close(); fichaCard.querySelector(".add").click(); }
+  });
 })();
