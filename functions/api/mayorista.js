@@ -1,5 +1,5 @@
 // POST /api/mayorista — consulta por precio mayorista. Pide DNI (solo acá), guarda al cliente y la consulta en D1,
-// avisa al dueño por WhatsApp (CallMeBot, si está configurado) y devuelve el mensaje listo para mandar
+// avisa al dueño por Telegram (si el bot está configurado) y devuelve el mensaje listo para mandar
 // al WhatsApp mayorista, para que el dueño lo conteste desde ahí.
 import { json, notifyAdmin, money, SHOP } from "../../lib/shop.js";
 import { getCatalog } from "../../lib/catalog-store.js";

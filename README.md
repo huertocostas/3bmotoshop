@@ -4,14 +4,14 @@ Sitio de una página para **3B Moto Shop**, casa de cascos certificados y acceso
 
 - `public/` — sitio estático (HTML/CSS/JS, imágenes, video).
 - `functions/api/` — funciones de Cloudflare Pages: `checkout` (Mercado Pago o reserva en efectivo) y `mp-webhook` (aviso de pagos aprobados).
-- `lib/` — lógica compartida (horarios, precios del servidor, aviso por WhatsApp). `lib/catalog.js` se genera solo.
+- `lib/` — lógica compartida (horarios, precios del servidor, aviso por Telegram). `lib/catalog.js` se genera solo.
 - `public/admin/` — **panel** en `/admin`: catálogo (precios, fotos, stock por talle, marcas, categorías) y **ventas** (marcar pagada/cancelada, stock bajo, más vendidos).
 - `tools/` — catálogo inicial (`catalogo.json` + `build_catalog.py`), que genera `lib/seed.js` y la versión estática de respaldo. Solo se usa si el catálogo de KV está vacío.
 
 ## Variables de entorno (Cloudflare Pages → Settings → Variables and Secrets)
 - `MP_ACCESS_TOKEN` — Access Token de Mercado Pago (de prueba o de producción).
 - `ADMIN_PASSWORD` — contraseña del panel `/admin`. Cambiarla cierra todas las sesiones abiertas.
-- `CALLMEBOT_PHONE`, `CALLMEBOT_APIKEY` — opcional, para recibir cada venta por WhatsApp.
+- `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` — opcional, para recibir cada venta, reserva y consulta mayorista en Telegram. El token lo da @BotFather al crear el bot; el chat id sale de mandarle un mensaje al bot y abrir `https://api.telegram.org/bot<TOKEN>/getUpdates` (campo `chat.id`).
 
 Los bindings están en `wrangler.toml`: `DB` (D1) y `DATA` (KV, fotos subidas desde el panel y límite de intentos de login).
 
