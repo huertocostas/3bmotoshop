@@ -4,7 +4,7 @@
   var app = document.getElementById("app");
   var cat = null, version = 0, dirty = false, query = "", saving = false, tab = "cat", report = null;
   // "admin": todo. "local" (dueño del local): solo disponibilidad, precio y stock; el servidor ignora el resto.
-  var role = "admin", me = "", users = null;
+  var role = "admin", me = "", users = null, mlog = null, mlogUser = "", mlogBusy = false;
   var SV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
   var I = { edit: SV + '<path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>', up: SV + '<path d="m18 15-6-6-6 6"/></svg>',
     down: SV + '<path d="m6 9 6 6 6-6"/></svg>', x: SV + '<path d="M18 6 6 18M6 6l12 12"/></svg>', plus: SV + '<path d="M12 5v14M5 12h14"/></svg>' };
@@ -119,7 +119,9 @@
   });
   app.addEventListener("click", function (e) {
     var t = e.target.closest("button, a"); if (!t) return;
-    if (t.dataset.tab) { if (t.dataset.tab !== tab) { tab = t.dataset.tab; if (tab === "ventas") report = null; if (tab === "users") users = null; render(); } return; }
+    if (t.dataset.tab) { if (t.dataset.tab !== tab) { tab = t.dataset.tab; if (tab === "ventas") report = null; if (tab === "users") { users = null; mlog = null; } render(); } return; }
+    if (t.dataset.undo) return undoMove(t.dataset.undo, t);
+    if (t.id === "mmore") return loadLog(true);
     if (t.dataset.upw) return userPassword(t.dataset.upw);
     if (t.dataset.udel) return userDelete(t.dataset.udel, t);
     if (t.dataset.venta) return setVenta(+t.dataset.venta, t.dataset.estado, t);
@@ -229,7 +231,10 @@
         '<div class="va"><button class="btn btn--ghost" type="button" data-upw="' + esc(u.user) + '">Cambiar contraseña</button>' +
         '<button class="btn btn--danger" type="button" data-udel="' + esc(u.user) + '">Borrar</button></div></div>';
     });
-    app.innerHTML = html + '</section><div style="height:60px"></div></main><dialog id="dlg"></dialog>';
+    html += "</section>" + logHtml();
+    app.innerHTML = html + '<div style="height:60px"></div></main><dialog id="dlg"></dialog>';
+    if (!mlog && !mlogBusy) loadLog(false);
+    document.getElementById("mfilter").addEventListener("change", function (e) { mlogUser = e.target.value; mlog = null; render(); });
     document.getElementById("uf").addEventListener("submit", function (e) {
       e.preventDefault();
       var f = e.target, err = document.getElementById("uerr"), btn = f.querySelector("button"); err.textContent = ""; btn.disabled = true;
@@ -238,6 +243,48 @@
         if (!r.ok) { err.textContent = r.error || "No se pudo crear."; return; }
         toast("Usuario creado. Pasale el usuario y la contraseña al dueño."); users = null; render();
       });
+    });
+  }
+  // Movimientos: qué hizo cada usuario, con el antes y el después. Los cambios del catálogo se pueden deshacer.
+  var MOV = { catalogo: "Catálogo", venta: "Venta", consulta: "Consulta", usuario: "Usuarios", login: "Ingreso", deshacer: "Deshacer" };
+  function logHtml() {
+    var names = [users.admin].concat(users.users.map(function (u) { return u.user; }));
+    var h = '<section class="group"><div class="group__head"><h2>Movimientos</h2><select id="mfilter" aria-label="Filtrar por usuario" style="width:auto">' +
+      '<option value="">Todos</option>' + names.map(function (n) { return '<option value="' + esc(n) + '"' + (n === mlogUser ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select></div>" +
+      '<p class="help">Cada cambio queda registrado con quién lo hizo y el valor anterior. Si alguien se equivocó en el catálogo, tocá <b>Deshacer</b>: vuelve a como estaba, salvo lo que se haya cambiado de nuevo después.</p>';
+    if (!mlog) return h + '<p class="empty">Cargando movimientos…</p></section>';
+    if (mlog.error) return h + '<p class="empty">' + esc(mlog.error) + "</p></section>";
+    if (!mlog.items.length) h += '<p class="empty">Todavía no hay movimientos.</p>';
+    mlog.items.forEach(function (m) {
+      var lines = m.lines.map(esc), body = lines.slice(0, 6).join("<br>");
+      if (lines.length > 6) body += "<details><summary style=\"cursor:pointer;color:var(--muted)\">Ver " + (lines.length - 6) + " más</summary>" + lines.slice(6).join("<br>") + "</details>";
+      h += '<div class="venta"><div class="vh"><b>' + esc(m.user) + '</b><span class="meta">' + (MOV[m.action] || esc(m.action)) + " · " + fecha(String(m.at).replace("T", " ").slice(0, 19)) + "</span></div>" +
+        '<div class="vb"><div>' + body + "</div></div>" +
+        (m.undoable ? '<div class="va"><button class="btn btn--ghost" type="button" data-undo="' + esc(m.key) + '">Deshacer</button></div>' : "") +
+        (m.undoneBy ? '<div class="meta">Deshecho por ' + esc(m.undoneBy) + "</div>" : "") + "</div>";
+    });
+    if (mlog.cursor) h += '<div style="padding:12px 0"><button class="btn btn--ghost" type="button" id="mmore">Ver más</button></div>';
+    return h + "</section>";
+  }
+  function loadLog(more) {
+    var url = "/api/admin/log?user=" + encodeURIComponent(mlogUser) + (more && mlog && mlog.cursor ? "&cursor=" + encodeURIComponent(mlog.cursor) : "");
+    mlogBusy = true;
+    api(url).then(function (r) {
+      mlogBusy = false;
+      if (r._status === 401) return showLogin();
+      if (!r.items) { mlog = { error: r.error || "No se pudieron cargar los movimientos.", items: [] }; }
+      else mlog = { items: (more && mlog ? mlog.items : []).concat(r.items), cursor: r.cursor };
+      if (tab === "users") render();
+    });
+  }
+  function undoMove(key, btn) {
+    if (dirty) return alert("Primero guardá o descartá los cambios del catálogo.");
+    if (!confirm("¿Deshacer este cambio? El catálogo vuelve a como estaba antes.")) return;
+    btn.disabled = true;
+    api("/api/admin/log", { method: "POST", json: { undo: key } }).then(function (r) {
+      if (!r.ok) { btn.disabled = false; return alert(r.error || "No se pudo deshacer."); }
+      toast(r.skipped && r.skipped.length ? "Deshecho. Algunas cosas no se revirtieron porque se cambiaron después." : "Cambio deshecho.");
+      mlog = null; load();
     });
   }
   function userPassword(name) {

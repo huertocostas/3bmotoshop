@@ -1,6 +1,7 @@
 // POST /api/admin/login { user, password } — inicia sesión en el panel. DELETE cierra sesión. GET dice si hay sesión.
 import { login, makeCookie, clearCookie, getSession, tooManyAttempts, sameOrigin } from "../../../lib/auth.js";
 import { json } from "../../../lib/shop.js";
+import { logAction } from "../../../lib/audit.js";
 
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ error: "Pedido inválido." }, 400);
@@ -10,6 +11,7 @@ export async function onRequestPost({ request, env }) {
   const body = await request.json().catch(() => ({}));
   const s = await login(env, body.user, body.password);
   if (!s) return json({ error: "Usuario o contraseña incorrectos." }, 401);
+  await logAction(env, s, "login", ["Entró al panel"]);
   const res = json({ ok: true, role: s.role, user: s.user });
   res.headers.append("set-cookie", await makeCookie(env, s));
   return res;

@@ -14,6 +14,7 @@ Sitio de una página para **3B Moto Shop**, casa de cascos certificados y acceso
 - `ADMIN_PASSWORD` — contraseña del administrador del panel `/admin` (acceso completo: cargar y borrar productos, precios, fotos, marcas, y manejar usuarios). Cambiarla cierra todas las sesiones abiertas.
 - `ADMIN_USER` — opcional, nombre de usuario del administrador (por defecto `admin`).
 - Usuarios del local: los crea el administrador en la pestaña **Usuarios** del panel (se guardan en KV como `user:<nombre>`, contraseña con PBKDF2). Solo pueden prender o apagar productos, cambiar precios y stock por talle, y manejar ventas; el servidor ignora cualquier otro cambio. Borrar un usuario o cambiarle la contraseña cierra sus sesiones al instante.
+- Movimientos (`lib/audit.js`, `/api/admin/log`): cada ingreso, guardado del catálogo (con antes y después por campo), cambio de ventas y consultas, y alta o baja de usuarios queda en KV como `log:<orden>` por un año. Solo el administrador los ve, en la pestaña Usuarios, y puede deshacer un cambio del catálogo (no pisa lo que se haya vuelto a cambiar después).
 - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` — opcional, para recibir cada venta, reserva y consulta mayorista en Telegram. El token lo da @BotFather al crear el bot; el chat id sale de mandarle un mensaje al bot y abrir `https://api.telegram.org/bot<TOKEN>/getUpdates` (campo `chat.id`).
 
 Los bindings están en `wrangler.toml`: `DB` (D1) y `DATA` (KV, fotos subidas desde el panel y límite de intentos de login).
