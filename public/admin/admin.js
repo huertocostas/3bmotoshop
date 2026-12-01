@@ -31,7 +31,7 @@
 
   // ---------- Login ----------
   function showLogin(msg) {
-    app.innerHTML = '<div class="login"><form id="lf"><img src="/img/logo-88.webp" alt="3B Moto Shop" width="196" height="44"><h1 style="font-size:24px">Panel de catálogo</h1>' +
+    app.innerHTML = '<div class="login"><form id="lf"><img src="/img/logo-88.webp" alt="3B Moto Shop" width="196" height="44"><h1 style="font-size:var(--fs-xl)">Panel de catálogo</h1>' +
       '<label>Contraseña<input type="password" name="pw" autocomplete="current-password" required autofocus></label>' +
       '<button class="btn" type="submit">Entrar</button><p class="err" id="lerr" role="alert">' + esc(msg || "") + "</p></form></div>";
     document.getElementById("lf").addEventListener("submit", function (e) {
@@ -203,7 +203,7 @@
     var cats = CATS.concat(cat.products.map(function (x) { return x.categoria; })).filter(function (c, i, a) { return c && a.indexOf(c) === i; });
     var dlg = document.getElementById("dlg");
     var opts = cat.brands.map(function (b) { return "<option" + (b === p.brand ? " selected" : "") + ">" + esc(b) + "</option>"; }).join("") + '<option value="__new">+ Nueva marca…</option>';
-    dlg.innerHTML = '<form method="dialog" id="ef"><div class="mhead"><h3 style="font-size:20px">' + (isNew ? "Nuevo producto" : "Editar producto") + '</h3><button class="ico" value="cancel" aria-label="Cerrar">' + I.x + '</button></div><div class="mbody">' +
+    dlg.innerHTML = '<form method="dialog" id="ef"><div class="mhead"><h3 style="font-size:var(--fs-lg)">' + (isNew ? "Nuevo producto" : "Editar producto") + '</h3><button class="ico" value="cancel" aria-label="Cerrar">' + I.x + '</button></div><div class="mbody">' +
       '<div class="photo">' + (p.img ? '<img id="pimg" src="' + thumb(p) + '" alt="">' : '<div class="noimg" id="pimg"></div>') +
       '<label>Foto<input type="file" id="pfile" accept="image/*"><small id="pmsg">Se recorta y achica sola (formato vertical).</small></label></div>' +
       '<div class="two"><label>Marca<select name="brand">' + opts + '</select></label><label>Precio ($)<input type="number" name="price" inputmode="numeric" min="0" step="100" required value="' + p.price + '"></label></div>' +
@@ -211,13 +211,13 @@
       '<label>Categoría<select name="categoria">' + cats.map(function (c) { return "<option" + (c === p.categoria ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select></label>" +
       '<label>Nombre<input type="text" name="name" maxlength="100" required value="' + esc(p.name) + '"></label>' +
       '<label>Descripción<textarea name="desc" maxlength="300">' + esc(p.desc) + "</textarea></label>" +
-      '<fieldset style="border:0;padding:0;margin:0;display:grid;gap:10px"><legend style="color:var(--muted);font-size:14px;margin-bottom:6px">Stock: unidades por talle (0 = no hay)</legend>' +
+      '<fieldset style="border:0;padding:0;margin:0;display:grid;gap:12px"><legend style="color:var(--muted);font-size:var(--fs-sm);margin-bottom:8px">Stock: unidades por talle (0 = no hay)</legend>' +
       '<div class="sizes" id="sizes">' + TALLES.map(function (t) { return '<label class="qty"><span>' + t + '</span><input type="number" name="sz_' + t + '" min="0" max="9999" step="1" inputmode="numeric" value="' + (st[t] || 0) + '"></label>'; }).join("") + "</div>" +
       '<label class="check"><input type="checkbox" name="nosize"' + (p.sizes === null ? " checked" : "") + "> Este producto no usa talle (por ejemplo, antiparras)</label>" +
       '<label class="qty" id="unico"><span>Unidades</span><input type="number" name="sz_unico" min="0" max="9999" step="1" inputmode="numeric" value="' + (st[UNICO] || 0) + '"></label></fieldset>' +
       '<label class="check"><input type="checkbox" name="active"' + (p.active !== false ? " checked" : "") + "> Mostrar en la página (disponible)</label>" +
       '<p class="err" id="eerr" role="alert"></p></div><div class="mfoot">' + (isNew ? "<span></span>" : '<button class="btn btn--danger" type="button" id="del">Borrar producto</button>') +
-      '<span style="display:flex;gap:10px"><button class="btn btn--ghost" value="cancel">Cancelar</button><button class="btn" type="button" id="ok">Listo</button></span></div></form>';
+      '<span style="display:flex;gap:12px"><button class="btn btn--ghost" value="cancel">Cancelar</button><button class="btn" type="button" id="ok">Listo</button></span></div></form>';
     var f = document.getElementById("ef");
     function syncSizes() { document.getElementById("sizes").hidden = f.nosize.checked; document.getElementById("unico").hidden = !f.nosize.checked; }
     syncSizes(); f.nosize.addEventListener("change", syncSizes);
