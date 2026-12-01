@@ -3,7 +3,7 @@
   var TALLES = ["XS", "S", "M", "L", "XL", "XXL"], UNICO = "Único", CATS = ["Integral", "Modular", "Cross", "Accesorios"];
   var app = document.getElementById("app");
   var cat = null, version = 0, dirty = false, query = "", saving = false, tab = "cat", report = null;
-  // "admin": todo. "local" (dueño del local): solo disponibilidad y stock; el servidor ignora el resto.
+  // "admin": todo. "local" (dueño del local): solo disponibilidad, precio y stock; el servidor ignora el resto.
   var role = "admin";
   var SV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
   var I = { edit: SV + '<path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>', up: SV + '<path d="m18 15-6-6-6 6"/></svg>',
@@ -76,7 +76,7 @@
       '<div class="bar"><input type="search" id="q" placeholder="Buscar producto…" value="' + esc(query) + '" aria-label="Buscar producto">' +
       (full ? '<button class="btn btn--ghost" id="add" type="button">' + I.plus + 'Agregar producto</button>' : "") + '</div>' +
       '<p class="help">' + (full ? "Cambiá precios y disponibilidad acá mismo, o tocá el lápiz para editar todo (foto, stock por talle, marca, categoría)."
-        : "Prendé o apagá cada producto para mostrarlo o sacarlo de la página, y tocá el lápiz para cambiar el stock por talle. Para cargar productos nuevos o cambiar precios y fotos, escribile al administrador de la web.") +
+        : "Cambiá precios acá mismo, prendé o apagá cada producto para mostrarlo o sacarlo de la página, y tocá el lápiz para cambiar el stock por talle. Para cargar productos nuevos o cambiar fotos y nombres, escribile al administrador de la web.") +
       " Cada venta pagada descuenta el stock sola. Después tocá <b>Guardar cambios</b>: se ve en la página al instante. " +
       '<a href="/#catalogo" target="_blank" rel="noopener" style="color:var(--cyan)">Ver página</a> · <a href="#" id="logout" style="color:var(--muted)">Salir</a></p>';
     var shown = 0;
@@ -93,7 +93,7 @@
         html += '<div class="row' + (p.active === false ? " off" : "") + '">' +
           (p.img ? '<img src="' + thumb(p) + '" alt="" loading="lazy" width="56" height="70">' : '<div class="noimg"></div>') +
           '<div class="info"><div class="nm">' + esc(p.name) + '</div><div class="meta">' + esc(sizes) + "</div></div>" +
-          '<label class="price"><span>$</span><input type="number" inputmode="numeric" min="0" step="100" value="' + p.price + '" data-price="' + esc(p.id) + '" aria-label="Precio de ' + esc(p.name) + '"' + (full ? "" : " disabled") + "></label>" +
+          '<label class="price"><span>$</span><input type="number" inputmode="numeric" min="0" step="100" value="' + p.price + '" data-price="' + esc(p.id) + '" aria-label="Precio de ' + esc(p.name) + '"></label>' +
           '<label class="sw" title="Disponible en la página"><input type="checkbox" data-act="' + esc(p.id) + '"' + (p.active !== false ? " checked" : "") + ' aria-label="Disponible: ' + esc(p.name) + '"><span></span></label>' +
           '<button class="ico edit" data-ed="' + esc(p.id) + '" aria-label="Editar ' + esc(p.name) + '">' + I.edit + '</button></div>';
       });
@@ -200,7 +200,7 @@
   }
 
   // ---------- Editar / agregar ----------
-  // Dueño del local: solo stock por talle y disponibilidad.
+  // Dueño del local: stock por talle y disponibilidad (el precio lo cambia en la lista).
   function editStock(id) {
     var p = find(id), st = p.stock || {}, dlg = document.getElementById("dlg"), sized = p.sizes !== null;
     var qty = function (name, label, v) { return '<label class="qty"><span>' + label + '</span><input type="number" name="' + name + '" min="0" max="9999" step="1" inputmode="numeric" value="' + (v || 0) + '"></label>'; };
