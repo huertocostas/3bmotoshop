@@ -696,6 +696,11 @@ body{letter-spacing:-.003em}
   });
 })();
 </script>
+<script>
+// Contador de visitas del panel: un aviso anónimo por visita, sin cookies (sessionStorage evita contar cada recarga).
+(function(){try{if(sessionStorage.getItem('3b-v'))return;sessionStorage.setItem('3b-v','1')}catch(e){}
+try{navigator.sendBeacon?navigator.sendBeacon('/api/visita'):fetch('/api/visita',{method:'POST',keepalive:true})}catch(e){}})();
+</script>
 <script src="cart.js" defer></script>
 </body>
 </html>

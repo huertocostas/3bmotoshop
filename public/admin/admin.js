@@ -161,6 +161,16 @@
     }
     if (report.error) { app.innerHTML = html + '<p class="empty">' + esc(report.error) + "</p></main>"; return; }
     html += '<p class="help">Los pagos con Mercado Pago se marcan solos. Las reservas en efectivo marcalas como pagadas cuando las cobres: ahí se descuenta el stock. Cancelar una venta pagada devuelve el stock.</p>';
+    var vi = report.visitas;
+    if (vi) {
+      var max = Math.max.apply(null, vi.dias.map(function (x) { return x.n; }).concat(1));
+      html += '<section class="group"><div class="group__head"><h2>Visitas a la página<small>una por persona por visita</small></h2></div><div class="stats">' +
+        [["Hoy", vi.hoy], ["Ayer", vi.ayer], ["Últimos 7 días", vi.semana], ["Últimos 30 días", vi.mes]].map(function (x) { return "<div><span>" + x[0] + "</span><b>" + x[1].toLocaleString("es-AR") + "</b></div>"; }).join("") +
+        '</div><details class="bajo"><summary class="meta">Ver día por día</summary><div class="tbl dias">' + vi.dias.map(function (x) {
+          var d = new Date(x.dia + "T12:00:00Z").toLocaleDateString("es-AR", { timeZone: "UTC", weekday: "short", day: "numeric", month: "numeric" });
+          return "<div><span>" + d + '</span><i style="width:' + Math.round(x.n / max * 100) + '%"></i><b>' + x.n + "</b></div>";
+        }).join("") + "</div></details></section>";
+    }
     var cons = report.consultas || [], nuevas = cons.filter(function (q) { return q.estado === "nueva"; }).length;
     html += '<section class="group"><div class="group__head"><h2>Consultas mayoristas<small>' + (nuevas ? nuevas + (nuevas === 1 ? " sin responder" : " sin responder") : "todas respondidas") + "</small></h2></div>";
     if (!cons.length) html += '<p class="empty">Todavía no hay consultas.</p>';

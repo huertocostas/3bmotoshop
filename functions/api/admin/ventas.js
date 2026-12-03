@@ -1,15 +1,16 @@
-// GET /api/admin/ventas — ventas, stock bajo y más vendidos (vistas de gestion_cascos).
+// GET /api/admin/ventas — visitas, ventas, stock bajo y más vendidos (vistas de gestion_cascos).
 // POST { id, estado } — marca una venta como 'pagada' (descuenta stock) o 'cancelada' (si estaba pagada, lo devuelve).
 // Cada cambio queda en el registro de movimientos.
 import { getSession, sameOrigin } from "../../../lib/auth.js";
 import { json, money } from "../../../lib/shop.js";
-import { dbAdminReport, dbSetSaleState, dbSetConsulta, dbGetSale, saleCode } from "../../../lib/db.js";
+import { dbAdminReport, dbSetSaleState, dbSetConsulta, dbGetSale, saleCode, dbVisitStats } from "../../../lib/db.js";
 import { logAction } from "../../../lib/audit.js";
 
 export async function onRequestGet({ request, env }) {
   if (!(await getSession(request, env))) return json({ error: "Iniciá sesión." }, 401);
   if (!env.DB) return json({ error: "La base de datos todavía no está conectada." }, 503);
-  return json(await dbAdminReport(env.DB));
+  const [report, visitas] = await Promise.all([dbAdminReport(env.DB), dbVisitStats(env.DB).catch(() => null)]);
+  return json({ ...report, visitas });
 }
 
 export async function onRequestPost({ request, env }) {
