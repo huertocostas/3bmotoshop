@@ -324,6 +324,20 @@ section[id]{scroll-margin-top:64px}
 .map__load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;border:0;background:transparent;color:var(--text);font:500 var(--fs-md)/1.4 var(--body);cursor:pointer}
 .map__load small{color:var(--muted);font-size:var(--fs-sm);font-weight:400}
 .map__load:hover{background:#202232}
+/* pop-up de promo */
+.promo{width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:0;border:1px solid var(--line-2);border-radius:20px;background:var(--card);color:var(--text);overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.55)}
+.promo::backdrop{background:rgba(5,6,12,.72)}
+.promo[open]{animation:promo-in var(--enter) var(--ease)}
+@keyframes promo-in{from{opacity:0;transform:translateY(12px) scale(.98)}}
+.promo__img{display:grid;grid-template-columns:1fr 1fr;background:var(--raised)}
+.promo__img img{width:100%;height:clamp(140px,28vh,220px);object-fit:cover}
+.promo__body{display:grid;gap:12px;padding:24px}
+.promo__body h2{font-size:var(--fs-2xl)}
+.promo__body p{color:var(--text-2)}
+.promo__body .kicker{color:var(--accent)}
+.promo__act{display:grid;gap:8px;margin-top:4px}
+.promo .x{position:absolute;top:12px;right:12px;background:rgba(8,9,15,.7);color:var(--text)}
+@media (prefers-reduced-motion:reduce){.promo[open]{animation:none}}
 /* aviso de cookies */
 .ck{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;max-width:440px;margin-left:auto;padding:20px;border-radius:16px;background:var(--card);border:1px solid var(--line-2);box-shadow:0 16px 40px rgba(0,0,0,.45);display:grid;gap:12px;font-size:var(--fs-sm);color:var(--text-2)}
 .ck[hidden]{display:none}
@@ -619,6 +633,37 @@ body{letter-spacing:-.003em}
   vid();
   if('IntersectionObserver' in window){new IntersectionObserver(function(es){es.forEach(function(e){if(reduce.matches)return;e.isIntersecting?v.play().catch(function(){}):v.pause()})}).observe(v)}
 
+})();
+</script>
+<!-- Promo del post de Instagram del 30/11/2026. Para sacarla, borrar este <dialog> y su script de abajo. -->
+<dialog class="promo" id="promo" aria-labelledby="promoT">
+  <button class="x" type="button" data-promo-close aria-label="Cerrar promoción"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  <div class="promo__img"><img src="img/p/83b2abc0-480.webp" width="480" height="600" alt="Casco FXX Draken negro y celeste"><img src="img/p/4c941b16-480.webp" width="480" height="600" alt="Casco HRO naranja y azul"></div>
+  <div class="promo__body">
+    <p class="kicker">Promo peregrinación a la Virgen del Valle</p>
+    <h2 id="promoT">2 cascos por $300.000</h2>
+    <p>FXX y HRO, combinalos como quieras. Hasta agotar stock.</p>
+    <div class="promo__act">
+      <a class="btn" href="#m-fxx" data-promo-go>Ver los cascos FXX y HRO</a>
+      <a class="btn btn--ghost" href="https://wa.me/543856229058?text=Hola!%20Quiero%20la%20promo%20de%202%20cascos%20FXX%20%2F%20HRO%20por%20%24300.000" target="_blank" rel="noopener">Pedir la promo por WhatsApp</a>
+    </div>
+  </div>
+</dialog>
+<script>
+// Se muestra una vez por visita (sessionStorage), un momento después de cargar.
+(function(){
+  var d=document,p=d.getElementById('promo'),K='3b-promo-2x300';
+  if(!p||!p.showModal)return;
+  try{if(sessionStorage.getItem(K))return}catch(e){}
+  function close(){p.close()}
+  p.addEventListener('close',function(){try{sessionStorage.setItem(K,'1')}catch(e){}});
+  p.addEventListener('click',function(e){
+    if(e.target===p||e.target.closest('[data-promo-close]'))return close();
+    if(e.target.closest('[data-promo-go]')){e.preventDefault();close();
+      ['m-fxx','m-hro'].forEach(function(id){var b=d.getElementById(id);if(b)b.open=true});
+      var f=d.getElementById('m-fxx');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})}
+  });
+  setTimeout(function(){if(!d.querySelector('dialog[open]'))p.showModal()},900);
 })();
 </script>
 <div class="ck" id="ck" role="dialog" aria-labelledby="ckT" hidden>
