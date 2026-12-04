@@ -146,6 +146,15 @@ section[id]{scroll-margin-top:64px}
 /* catálogo */
 .cat-hint{color:var(--muted);margin:-16px 0 24px;font-size:var(--fs-md)}
 .cat-hint .cuotas{color:var(--text-2)}
+.talles{width:100%;border-collapse:collapse;margin:12px 0 4px;font-variant-numeric:tabular-nums;table-layout:fixed}
+.talles th,.talles td{padding:8px 4px;text-align:center;border-bottom:1px solid var(--line);font:500 var(--fs-sm)/1.2 var(--mono)}
+.talles thead th{color:var(--text)}
+.talles tbody td,.talles tbody th{color:var(--text-2)}
+.talles th[scope=row]{text-align:left;color:var(--muted);font-family:var(--body);width:64px}
+.talles__note{color:var(--muted);font-size:var(--fs-sm)}
+.talles td{white-space:nowrap}
+@media (max-width:600px){.talles th,.talles td{padding:8px 1px;font-size:var(--fs-xs)}.talles th[scope=row]{width:50px}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* buscador y filtros del catálogo */
 .finder{display:grid;gap:12px;margin:0 0 24px}
 .finder input,.finder select{min-height:44px;border-radius:10px;border:1px solid var(--line-2);background:var(--card);color:var(--text);padding:0 14px;font:500 var(--fs-md) var(--body)}
@@ -514,7 +523,7 @@ body{letter-spacing:-.003em}
       <article class="card rv"><h3>Rebatibles</h3><p>Mentonera que se levanta: la comodidad de un abierto con la protección de un integral.</p></article>
       <article class="card rv"><h3>Cascos abiertos</h3><p>Livianos y frescos para el calor santiagueño. Hay modelos que traen visor transparente adicional.</p></article>
       <article class="card rv"><h3>Accesorios</h3><p>Lo que acompaña al casco y a la moto. Preguntá por lo que necesites.</p></article>
-      <article class="card card--span rv"><h3>Guía de talles</h3><p>¿Pedís desde otra provincia? Medí el contorno de tu cabeza con un centímetro, a un dedo por encima de las cejas y sobre las orejas. Mandanos la medida y te confirmamos el talle según el modelo.</p><a class="mono" href="https://wa.me/543856229058?text=Hola!%20Quiero%20consultar%20el%20talle%20de%20un%20casco.%20Mi%20medida%20es%3A%20" target="_blank" rel="noopener">Consultar talle por WhatsApp</a></article>
+      <article class="card card--span rv"><h3>Guía de talles</h3><p>Medí el contorno de tu cabeza con un centímetro, a un dedo por encima de las cejas y sobre las orejas, en la parte más ancha. Si quedás entre dos talles, elegí el más chico: el casco tiene que quedar firme.</p><table class="talles"><caption class="sr">Talle según contorno de cabeza</caption><thead><tr><th scope="row">Talle</th><th>XS</th><th>S</th><th>M</th><th>L</th><th>XL</th><th>XXL</th></tr></thead><tbody><tr><th scope="row">Cabeza</th><td>53-54</td><td>55-56</td><td>57-58</td><td>59-60</td><td>61-62</td><td>63-64</td></tr></tbody></table><p class="talles__note">Medidas en cm. Es la escala más común, pero puede variar según la marca: algunos modelos, como el AXXIS Draken, calzan más chico. Mandanos tu medida y te confirmamos el talle del modelo que te gusta.</p><a class="mono" href="https://wa.me/543856229058?text=Hola!%20Quiero%20consultar%20el%20talle%20de%20un%20casco.%20Mi%20medida%20es%3A%20" target="_blank" rel="noopener">Consultar talle por WhatsApp</a></article>
       <article class="card card--wide rv">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>
         <h3>Venta mayorista</h3>
