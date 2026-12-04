@@ -42,6 +42,8 @@ export async function onRequestPost({ request, env, waitUntil }) {
     auto_return: "approved",
     notification_url: `${origin}/api/mp-webhook`,
     // Tarjeta de crédito/débito y dinero en cuenta de Mercado Pago. El efectivo se paga en el local, no en Rapipago/Pago Fácil.
+    // Solo compradores con cuenta de Mercado Pago (sin pago como invitado): baja el riesgo de fraude y contracargos.
+    purpose: "wallet_purchase",
     payment_methods: { excluded_payment_types: [{ id: "ticket" }, { id: "atm" }], installments: 12 },
     metadata: { order_id: id, customer_name: order.customer.name, customer_phone: order.customer.phone, delivery: order.delivery,
       lines: order.lines.map((l) => `${l.qty}x ${l.title}${l.talle ? ` (talle ${l.talle})` : ""} ${money(l.unit * l.qty)}`).join(" | ") },
