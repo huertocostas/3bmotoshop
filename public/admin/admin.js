@@ -2,7 +2,7 @@
 (function () {
   var TALLES = ["XS", "S", "M", "L", "XL", "XXL"], UNICO = "Único", CATS = ["Integral", "Modular", "Cross", "Accesorios"];
   var app = document.getElementById("app");
-  var cat = null, version = 0, dirty = false, query = "", saving = false, tab = "cat", report = null;
+  var sys = null, cat = null, version = 0, dirty = false, query = "", saving = false, tab = "cat", report = null;
   // "admin": todo. "local" (dueño del local): solo disponibilidad, precio y stock; el servidor ignora el resto.
   var role = "admin", me = "", users = null, mlog = null, mlogUser = "", mlogBusy = false;
   var SV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
@@ -124,6 +124,7 @@
     if (t.id === "mmore") return loadLog(true);
     if (t.dataset.upw) return userPassword(t.dataset.upw);
     if (t.dataset.udel) return userDelete(t.dataset.udel, t);
+    if (t.dataset.sys) return toggleSys(t.dataset.sys === "1", t);
     if (t.dataset.venta) return setVenta(+t.dataset.venta, t.dataset.estado, t);
     if (t.dataset.cons) {
       t.disabled = true;
@@ -230,6 +231,7 @@
     if (users.error) { app.innerHTML = html + '<p class="empty">' + esc(users.error) + "</p></main>"; return; }
     html += '<p class="help">Vos sos el administrador (<b>' + esc(users.admin) + "</b>): solo vos cargás y borrás productos, fotos y marcas, y manejás los usuarios. " +
       "Los usuarios que crees acá pueden prender o apagar productos, cambiar precios y stock por talle, y manejar las ventas. " + '<a href="#" id="logout" style="color:var(--muted)">Salir</a></p>';
+    html += sysHtml();
     html += '<section class="group"><div class="group__head"><h2>Nuevo usuario</h2></div>' +
       '<form id="uf" style="display:grid;gap:12px;max-width:560px"><div class="two"><label>Usuario<input type="text" name="user" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" required placeholder="por ejemplo, dueno"></label>' +
       '<label>Contraseña<input type="password" name="pw" minlength="8" autocomplete="new-password" required placeholder="Mínimo 8 caracteres"></label></div>' +
@@ -244,6 +246,7 @@
     html += "</section>" + logHtml();
     app.innerHTML = html + '<div style="height:60px"></div></main><dialog id="dlg"></dialog>';
     if (!mlog && !mlogBusy) loadLog(false);
+    if (!sys) loadSys();
     document.getElementById("mfilter").addEventListener("change", function (e) { mlogUser = e.target.value; mlog = null; render(); });
     document.getElementById("uf").addEventListener("submit", function (e) {
       e.preventDefault();
@@ -256,7 +259,7 @@
     });
   }
   // Movimientos: qué hizo cada usuario, con el antes y el después. Los cambios del catálogo se pueden deshacer.
-  var MOV = { catalogo: "Catálogo", venta: "Venta", consulta: "Consulta", usuario: "Usuarios", login: "Ingreso", deshacer: "Deshacer" };
+  var MOV = { sistema: "Página", catalogo: "Catálogo", venta: "Venta", consulta: "Consulta", usuario: "Usuarios", login: "Ingreso", deshacer: "Deshacer" };
   function logHtml() {
     var names = [users.admin].concat(users.users.map(function (u) { return u.user; }));
     var h = '<section class="group"><div class="group__head"><h2>Movimientos</h2><select id="mfilter" aria-label="Filtrar por usuario" style="width:auto">' +
@@ -275,6 +278,34 @@
     });
     if (mlog.cursor) h += '<div style="padding:12px 0"><button class="btn btn--ghost" type="button" id="mmore">Ver más</button></div>';
     return h + "</section>";
+  }
+  // Modo suspendido: la página muestra "volvemos pronto", no hay compras y los usuarios del local no entran al panel.
+  function sysHtml() {
+    var h = '<section class="group"><div class="group__head"><h2>Estado de la página</h2></div>';
+    if (!sys) return h + '<p class="empty">Cargando…</p></section>';
+    if (sys.error) return h + '<p class="empty">' + esc(sys.error) + "</p></section>";
+    if (sys.suspended) return h + '<div class="venta"><div class="vh"><b>Suspendida</b><span class="badge cancelada">En pausa</span><span class="meta">desde ' + esc(fecha(String(sys.at).replace("T", " ").slice(0, 19))) + "</span></div>" +
+      '<div class="vb"><div>La página muestra "Volvemos pronto", no se aceptan compras ni consultas, y los usuarios del local no pueden entrar al panel. Las páginas legales y el botón de arrepentimiento siguen andando.</div></div>' +
+      '<div class="va"><button class="btn" type="button" data-sys="0">Reactivar la página</button></div></div></section>';
+    return h + '<div class="venta"><div class="vh"><b>Activa</b><span class="badge pagada">Funcionando</span></div>' +
+      '<div class="vb"><div>Si el pago del mes no llegó después del día 15, podés poner la página en pausa. Se reactiva con un toque cuando se regularice el pago.</div></div>' +
+      '<div class="va"><button class="btn btn--danger" type="button" data-sys="1">Poner la página en pausa</button></div></div></section>';
+  }
+  function loadSys() {
+    api("/api/admin/sistema").then(function (r) {
+      if (r._status === 401) return showLogin();
+      sys = typeof r.suspended === "boolean" ? r : { error: r.error || "No se pudo leer el estado de la página." };
+      if (tab === "users") render();
+    });
+  }
+  function toggleSys(on, btn) {
+    if (on && !confirm("¿Poner la página en pausa? Los clientes van a ver \"Volvemos pronto\" y no van a poder comprar, y el dueño no va a poder entrar al panel.")) return;
+    btn.disabled = true;
+    api("/api/admin/sistema", { method: "POST", json: { suspended: on } }).then(function (r) {
+      btn.disabled = false;
+      if (!r.ok) return alert(r.error || "No se pudo cambiar el estado.");
+      toast(on ? "Página en pausa." : "Página reactivada."); sys = null; mlog = null; render();
+    });
   }
   function loadLog(more) {
     var url = "/api/admin/log?user=" + encodeURIComponent(mlogUser) + (more && mlog && mlog.cursor ? "&cursor=" + encodeURIComponent(mlog.cursor) : "");

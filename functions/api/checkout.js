@@ -3,8 +3,10 @@
 import { priceOrder, orderId, nextOpening, notifyAdmin, summary, money, json, SHOP } from "../../lib/shop.js";
 import { getCatalog } from "../../lib/catalog-store.js";
 import { dbCreateSale, dbSetSaleState, saleCode } from "../../lib/db.js";
+import { getSuspended, PAUSA_MSG } from "../../lib/suspend.js";
 
 export async function onRequestPost({ request, env, waitUntil }) {
+  if (await getSuspended(env)) return json({ error: PAUSA_MSG }, 503);
   let body;
   try { body = await request.json(); } catch { return json({ error: "Pedido inválido." }, 400); }
   if (body.website) return json({ error: "Pedido inválido." }, 400); // campo trampa anti-bots

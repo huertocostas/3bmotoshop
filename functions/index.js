@@ -2,8 +2,13 @@
 // Si el catálogo no se puede leer, queda la versión estática que ya trae index.html.
 import { getCatalog } from "../lib/catalog-store.js";
 import { renderCatalog } from "../lib/render.js";
+import { getSuspended } from "../lib/suspend.js";
 
 export async function onRequestGet({ request, env }) {
+  if (await getSuspended(env)) { // modo suspendido: página de "volvemos pronto" (503 = temporal para los buscadores)
+    const p = await env.ASSETS.fetch(new URL("/pausa", request.url));
+    return new Response(p.body, { status: 503, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "retry-after": "86400" } });
+  }
   const res = await env.ASSETS.fetch(request);
   if (!res.ok || !(res.headers.get("content-type") || "").includes("text/html")) return res;
   let html;

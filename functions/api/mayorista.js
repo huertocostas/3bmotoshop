@@ -4,8 +4,10 @@
 import { json, notifyAdmin, money, SHOP } from "../../lib/shop.js";
 import { getCatalog } from "../../lib/catalog-store.js";
 import { dbCreateConsulta } from "../../lib/db.js";
+import { getSuspended, PAUSA_MSG } from "../../lib/suspend.js";
 
 export async function onRequestPost({ request, env, waitUntil }) {
+  if (await getSuspended(env)) return json({ error: PAUSA_MSG }, 503);
   const body = await request.json().catch(() => null);
   if (!body || body.website) return json({ error: "Pedido inválido." }, 400); // campo trampa anti-bots
   if (body.accept !== true) return json({ error: "Aceptá los términos y la política de privacidad para seguir." }, 400);
