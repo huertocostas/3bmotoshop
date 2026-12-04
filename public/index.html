@@ -146,6 +146,23 @@ section[id]{scroll-margin-top:64px}
 /* catálogo */
 .cat-hint{color:var(--muted);margin:-16px 0 24px;font-size:var(--fs-md)}
 .cat-hint .cuotas{color:var(--text-2)}
+/* buscador y filtros del catálogo */
+.finder{display:grid;gap:12px;margin:0 0 24px}
+.finder input,.finder select{min-height:44px;border-radius:10px;border:1px solid var(--line-2);background:var(--card);color:var(--text);padding:0 14px;font:500 var(--fs-md) var(--body)}
+.finder input{width:100%}
+.finder input::placeholder{color:var(--muted)}
+.finder input:focus,.finder select:focus{outline:none;border-color:var(--accent)}
+.finder__row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.finder select{min-height:36px;font-size:var(--fs-sm);padding:0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-right:auto}
+.chips button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line-2);background:none;color:var(--text-2);font:500 var(--fs-sm) var(--body);cursor:pointer;transition:background var(--fast) var(--ease),color var(--fast) var(--ease)}
+.chips button:hover{color:var(--text)}
+.chips button[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--bg)}
+.finder__res{color:var(--muted);font-size:var(--fs-sm);min-height:20px}
+.finder__none{color:var(--text-2);padding:24px;border:1px dashed var(--line-2);border-radius:16px;text-align:center}
+.finder__none a{color:var(--text);text-underline-offset:4px}
+.prod[hidden],.brand[hidden]{display:none}
+@media (max-width:600px){.finder select{flex:1 1 40%}.chips{margin-right:0}}
 .brands-list{display:grid;gap:8px}
 .brand{border:1px solid var(--line);border-radius:16px;background:var(--card);scroll-margin-top:80px;transition:border-color var(--fast) var(--ease)}
 .brand[open]{border-color:var(--line-2)}
@@ -701,6 +718,36 @@ body{letter-spacing:-.003em}
 // Contador de visitas del panel: un aviso anónimo por visita, sin cookies (sessionStorage evita contar cada recarga).
 (function(){try{if(sessionStorage.getItem('3b-v'))return;sessionStorage.setItem('3b-v','1')}catch(e){}
 try{navigator.sendBeacon?navigator.sendBeacon('/api/visita'):fetch('/api/visita',{method:'POST',keepalive:true})}catch(e){}})();
+</script>
+<script>
+// Buscador y filtros del catálogo: ocultan tarjetas y marcas sin coincidencias. Sin filtros, todo vuelve como estaba (marcas cerradas).
+(function(){
+  var d=document,q=d.getElementById('fQ');if(!q)return;
+  var talle=d.getElementById('fTalle'),precio=d.getElementById('fPrecio'),res=d.getElementById('fRes'),none=d.getElementById('fNone'),cat='',t;
+  var norm=function(x){return String(x).toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')};
+  var brands=[].slice.call(d.querySelectorAll('#catalogo .brand'));
+  brands.forEach(function(b){[].forEach.call(b.querySelectorAll('.prod'),function(p){
+    p._q=norm(b.querySelector('h3').textContent+' '+p.querySelector('h4').textContent+' '+((p.querySelector('.prod__body p')||{}).textContent||''));
+    p._sz=(p.querySelector('.add')||{dataset:{}}).dataset.sizes||'';
+  })});
+  function apply(){
+    var words=norm(q.value).split(/\s+/).filter(Boolean),tl=talle.value,max=+precio.value||0,active=words.length||cat||tl||max,n=0;
+    brands.forEach(function(b){var vis=0;
+      [].forEach.call(b.querySelectorAll('.prod'),function(p){
+        var ok=words.every(function(w){return p._q.indexOf(w)>=0})&&(!cat||!p.dataset.cat||p.dataset.cat===cat)&&(!tl||p._sz.split(',').indexOf(tl)>=0)&&(!max||!p.dataset.price||+p.dataset.price<=max);
+        p.hidden=!ok;if(ok)vis++;
+      });
+      b.hidden=!vis;n+=vis;
+      if(active){if(vis)b.open=true}else b.open=false;
+    });
+    res.textContent=active?(n?n+(n===1?' producto':' productos'):''):'';
+    none.hidden=!active||n>0;
+  }
+  q.addEventListener('input',function(){clearTimeout(t);t=setTimeout(apply,120)});
+  talle.addEventListener('change',apply);precio.addEventListener('change',apply);
+  d.querySelector('.finder .chips').addEventListener('click',function(e){var b=e.target.closest('[data-fcat]');if(!b)return;cat=b.dataset.fcat;
+    [].forEach.call(this.children,function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});apply()});
+})();
 </script>
 <script src="cart.js" defer></script>
 </body>
