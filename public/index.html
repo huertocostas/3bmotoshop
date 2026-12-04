@@ -361,7 +361,7 @@ section[id]{scroll-margin-top:64px}
 .promo__body{display:grid;gap:12px;padding:24px}
 .promo__body h2{font-size:var(--fs-2xl)}
 .promo__body p{color:var(--text-2)}
-.promo__body .kicker{color:var(--accent)}
+.promo__tag{margin:0;padding:16px 56px;background:var(--accent);color:var(--on-accent);text-align:center;text-transform:uppercase;font:700 clamp(22px,6vw,30px)/1.1 var(--body);letter-spacing:.01em}
 .promo__act{display:grid;gap:8px;margin-top:4px}
 .promo .x{position:absolute;top:12px;right:12px;background:rgba(8,9,15,.7);color:var(--text)}
 @media (prefers-reduced-motion:reduce){.promo[open]{animation:none}}
@@ -665,11 +665,11 @@ body{letter-spacing:-.003em}
 <!-- Promo del post de Instagram del 30/11/2026. Para sacarla, borrar este <dialog> y su script de abajo. -->
 <dialog class="promo" id="promo" aria-labelledby="promoT">
   <button class="x" type="button" data-promo-close aria-label="Cerrar promoción"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  <p class="promo__tag">Promo hasta agotar stock</p>
   <div class="promo__img"><img src="img/p/83b2abc0-480.webp" width="480" height="600" alt="Casco FXX Draken negro y celeste"><img src="img/p/4c941b16-480.webp" width="480" height="600" alt="Casco HRO naranja y azul"></div>
   <div class="promo__body">
-    <p class="kicker">Promo peregrinación a la Virgen del Valle</p>
     <h2 id="promoT">2 cascos por $300.000</h2>
-    <p>FXX y HRO, combinalos como quieras. Hasta agotar stock.</p>
+    <p>FXX y HRO, combinalos como quieras.</p>
     <div class="promo__act">
       <a class="btn" href="#m-fxx" data-promo-go>Ver los cascos FXX y HRO</a>
       <a class="btn btn--ghost" href="https://wa.me/543856229058?text=Hola!%20Quiero%20la%20promo%20de%202%20cascos%20FXX%20%2F%20HRO%20por%20%24300.000" target="_blank" rel="noopener">Pedir la promo por WhatsApp</a>
