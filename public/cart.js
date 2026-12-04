@@ -78,7 +78,7 @@
       opt("delivery", "retiro", "Retiro en el local", "Av. Moreno Sur 652, El Morterito") +
       opt("delivery", "envio", "Envío a domicilio", "A todo el país. El costo se coordina por WhatsApp") + "</fieldset>" +
       '<fieldset class="opts"><legend>Forma de pago</legend>' +
-      opt("method", "mp", "Mercado Pago", "Entrando con tu cuenta de Mercado Pago: tarjeta o dinero en cuenta") +
+      opt("method", "mp", "Mercado Pago", "Entrando con tu cuenta de Mercado Pago: tarjeta en cuotas o dinero en cuenta") +
       opt("method", "efectivo", "Efectivo en el local", "Reservás ahora y pagás cuando pasás a buscarlo") + "</fieldset>" + accept() + "</form>";
     body.innerHTML = h;
     var label = state.method === "mp" ? "Pagar con Mercado Pago" : "Reservar y pagar en el local";

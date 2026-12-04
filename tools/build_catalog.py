@@ -87,7 +87,7 @@ section = f'''<!--CATALOGO:START-->
       <p class="mono kicker">Catálogo y precios</p>
       <h2>Elegí por marca</h2>
     </div>
-    <p class="cat-hint">{total} productos en {len(blocks)} categorías. Tocá una marca para ver modelos y precios.</p>
+    <p class="cat-hint">{total} productos en {len(blocks)} categorías. Tocá una marca para ver modelos y precios.<br><span class="cuotas">Pagá en cuotas con tarjeta por Mercado Pago: el costo de cada plan lo ves antes de confirmar.</span></p>
     <div class="brands-list">{"".join(blocks)}</div>
     <p class="cat-note">Precios del <a href="https://catalogo.treinta.co/3B_Motoshop-Catalogo" target="_blank" rel="noopener">catálogo online</a> al {FECHA}. Pueden cambiar sin aviso: consultá stock y talle por WhatsApp antes de comprar.</p>
   </div>
