@@ -21,15 +21,26 @@
     openBtn.setAttribute("aria-label", n ? "Abrir carrito, " + n + " productos" : "Abrir carrito");
   }
 
+  // Talles de cada casco: tocar uno lo elige (y lo marca también en la ficha abierta)
+  d.addEventListener("click", function (ev) {
+    var t = ev.target.closest(".sz button"); if (!t) return;
+    var card = t.closest(".prod") || fichaCard; if (!card) return;
+    var on = t.getAttribute("aria-pressed") !== "true", txt = t.textContent;
+    [card.querySelector(".sz"), sheet.open && sheet.querySelector(".sz")].forEach(function (g) {
+      if (g) g.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", on && b.textContent === txt ? "true" : "false"); });
+    });
+  });
+
   // Botones "Agregar" del catálogo
   d.addEventListener("click", function (ev) {
     var b = ev.target.closest(".add"); if (!b) return;
     var card = b.closest(".prod"), id = b.getAttribute("data-id");
     var price = parseInt(card.querySelector(".price").textContent.replace(/\D/g, ""), 10);
     var sz = b.getAttribute("data-sizes") || "", needsSize = sz !== "";
-    var ex = cart.find(function (l) { return l.id === id && !l.talle; });
+    var pick = card.querySelector('.sz [aria-pressed="true"]'), talle = pick ? pick.textContent : "";
+    var ex = cart.find(function (l) { return l.id === id && l.talle === talle; });
     if (ex) ex.qty = Math.min(10, ex.qty + 1);
-    else cart.push({ key: id + "-" + Date.now(), id: id, name: card.querySelector("h4").textContent, thumb: (card.querySelector(".prod__img img") || {}).getAttribute ? card.querySelector(".prod__img img").getAttribute("srcset").split(" ")[0] : "", price: price, qty: 1, s: needsSize, sizes: needsSize ? sz.split(",") : [], talle: "" });
+    else cart.push({ key: id + "-" + Date.now(), id: id, name: card.querySelector("h4").textContent, thumb: (card.querySelector(".prod__img img") || {}).getAttribute ? card.querySelector(".prod__img img").getAttribute("srcset").split(" ")[0] : "", price: price, qty: 1, s: needsSize, sizes: needsSize ? sz.split(",") : [], talle: talle });
     save(); badge();
     b.classList.add("is-added"); b.textContent = "Agregado";
     setTimeout(function () { b.classList.remove("is-added"); b.textContent = "Agregar"; }, 1400);

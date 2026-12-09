@@ -59,10 +59,10 @@ for cat in ORDER:
             f'srcset="img/p/{it["id"]}-320.webp 320w, img/p/{it["id"]}-480.webp 480w" sizes="(max-width:700px) 46vw, (max-width:1020px) 30vw, 280px" '
             f'width="480" height="600" loading="lazy" decoding="async" alt="{e(it["name"])}"></div>'
             f'<div class="prod__body"><h4>{e(it["name"])}</h4><p>{e(it["desc"])}</p>'
-            + ('' if cat == 'Accesorios' else '<ul class="sz" aria-label="Talles disponibles">' + ''.join(f'<li>{x}</li>' for x in ['XS','S','M','L','XL','XXL']) + '</ul>')
+            + ('' if cat == 'Accesorios' else '<div class="sz" role="group" aria-label="Elegí talle">' + ''.join(f'<button type="button" aria-pressed="false">{x}</button>' for x in ['XS','S','M','L','XL','XXL']) + '</div>')
             + f''
             f'<div class="prod__foot"><span class="price">{it["price"]}</span><div class="prod__act">'
-            f'<button class="add" type="button" data-id="{it["id"]}" data-sizes="{"" if cat == "Accesorios" else "XS,S,M,L,XL,XXL"}">Agregar</button>'
+            f'<button class="add" type="button" data-id="{it["id"]}" data-sizes="{"" if cat == "Accesorios" else "XS,S,M,L,XL,XXL"}" aria-label="Agregar {e(it['name'])}">Agregar</button>'
             f'<a class="ask" href="{e(wa)}" target="_blank" rel="noopener" aria-label="Consultar por WhatsApp: {e(it["name"])}" title="Consultar por WhatsApp">'
             f'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg></a></div></div></div></article>')
         server[it["id"]] = {"n": it["name"], "p": it["value"], "b": cat, "s": cat != "Accesorios"}

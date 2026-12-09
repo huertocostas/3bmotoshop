@@ -96,7 +96,7 @@
         html += '<div class="row' + (p.active === false ? " off" : "") + '">' +
           (p.img ? '<img src="' + thumb(p) + '" alt="" loading="lazy" width="56" height="70">' : '<div class="noimg"></div>') +
           '<div class="info"><div class="nm">' + esc(p.name) + '</div><div class="meta">' + esc(sizes) + "</div></div>" +
-          '<label class="price"><span>$</span><input type="number" inputmode="numeric" min="0" step="100" value="' + p.price + '" data-price="' + esc(p.id) + '" aria-label="Precio de ' + esc(p.name) + '"></label>' +
+          '<label class="price"><span>$</span><input type="text" inputmode="numeric" value="' + fmtN(p.price) + '" data-price="' + esc(p.id) + '" aria-label="Precio de ' + esc(p.name) + '"></label>' +
           '<label class="sw" title="Disponible en la página"><input type="checkbox" data-act="' + esc(p.id) + '"' + (p.active !== false ? " checked" : "") + ' aria-label="Disponible: ' + esc(p.name) + '"><span></span></label>' +
           '<button class="ico edit" data-ed="' + esc(p.id) + '" aria-label="Editar ' + esc(p.name) + '">' + I.edit + '</button></div>';
       });
@@ -108,10 +108,21 @@
     status();
   }
 
+  // Precios con puntos de miles mientras se escriben, para no comerse un cero.
+  function fmtN(n) { return Number(n).toLocaleString("es-AR"); }
+  function digits(v) { return Number(String(v).replace(/\D/g, "")) || 0; }
+  function liveFmt(el) {
+    var before = el.value.slice(0, el.selectionStart).replace(/\D/g, "").length;
+    var d = el.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+    el.value = d ? fmtN(d) : "";
+    var i = 0; for (var c = 0; i < el.value.length && c < before; i++) if (/\d/.test(el.value[i])) c++;
+    el.setSelectionRange(i, i);
+  }
+  document.addEventListener("input", function (e) { if (e.target.hasAttribute && e.target.hasAttribute("data-money")) liveFmt(e.target); });
   app.addEventListener("input", function (e) {
     var t = e.target;
     if (t.id === "q") { query = t.value; var pos = t.selectionStart; render(); var n = document.getElementById("q"); n.focus(); n.setSelectionRange(pos, pos); return; }
-    if (t.dataset.price) { var p = find(t.dataset.price); p.price = Math.max(0, Math.round(Number(t.value) || 0)); markDirty(); }
+    if (t.dataset.price) { liveFmt(t); var p = find(t.dataset.price); p.price = digits(t.value); markDirty(); }
   });
   app.addEventListener("change", function (e) {
     var t = e.target;
@@ -387,7 +398,7 @@
     dlg.innerHTML = '<form method="dialog" id="ef"><div class="mhead"><h3 style="font-size:var(--fs-lg)">' + (isNew ? "Nuevo producto" : "Editar producto") + '</h3><button class="ico" value="cancel" aria-label="Cerrar">' + I.x + '</button></div><div class="mbody">' +
       '<div class="photo">' + (p.img ? '<img id="pimg" src="' + thumb(p) + '" alt="">' : '<div class="noimg" id="pimg"></div>') +
       '<label>Foto<input type="file" id="pfile" accept="image/*"><small id="pmsg">Se recorta y achica sola (formato vertical).</small></label></div>' +
-      '<div class="two"><label>Marca<select name="brand">' + opts + '</select></label><label>Precio ($)<input type="number" name="price" inputmode="numeric" min="0" step="100" required value="' + p.price + '"></label></div>' +
+      '<div class="two"><label>Marca<select name="brand">' + opts + '</select></label><label>Precio ($)<input type="text" name="price" inputmode="numeric" required data-money value="' + (p.price ? fmtN(p.price) : "") + '"></label></div>' +
       '<label id="nbw" hidden>Nombre de la nueva marca<input type="text" name="newbrand" maxlength="40"></label>' +
       '<label>Categoría<select name="categoria">' + cats.map(function (c) { return "<option" + (c === p.categoria ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select></label>" +
       '<label>Nombre<input type="text" name="name" maxlength="100" required value="' + esc(p.name) + '"></label>' +
@@ -417,7 +428,7 @@
       var brand = f.brand.value === "__new" ? f.newbrand.value.trim() : f.brand.value;
       if (!brand) return (err.textContent = "Elegí o escribí una marca.");
       if (!f.name.value.trim()) return (err.textContent = "Escribí el nombre del producto.");
-      var price = Math.round(Number(f.price.value));
+      var price = digits(f.price.value);
       if (!(price > 0)) return (err.textContent = "Poné un precio válido.");
       p.brand = brand; p.name = f.name.value.trim(); p.desc = f.desc.value.trim(); p.price = price; p.active = f.active.checked;
       p.categoria = f.categoria.value;
