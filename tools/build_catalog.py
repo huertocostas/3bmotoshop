@@ -55,8 +55,8 @@ for cat in ORDER:
         msg = f"Hola! Me interesa el {it['name']} ({it['price']}) que vi en la web. ¿Hay stock?"
         wa = f"https://wa.me/{WA}?text=" + urllib.parse.quote(msg)
         cards.append(
-            f'<article class="prod"><div class="prod__img"><img src="img/p/{it["id"]}-480.webp" '
-            f'srcset="img/p/{it["id"]}-320.webp 320w, img/p/{it["id"]}-480.webp 480w" sizes="(max-width:700px) 46vw, (max-width:1020px) 30vw, 280px" '
+            f'<article class="prod"><div class="prod__img"><img src="/img/p/{it["id"]}-480.webp" '
+            f'srcset="/img/p/{it["id"]}-320.webp 320w, /img/p/{it["id"]}-480.webp 480w" sizes="(max-width:700px) 46vw, (max-width:1020px) 30vw, 280px" '
             f'width="480" height="600" loading="lazy" decoding="async" alt="{e(it["name"])}"></div>'
             f'<div class="prod__body"><h4>{e(it["name"])}</h4><p>{e(it["desc"])}</p>'
             + ('' if cat == 'Accesorios' else '<div class="sz" role="group" aria-label="Elegí talle">' + ''.join(f'<button type="button" aria-pressed="false">{x}</button>' for x in ['XS','S','M','L','XL','XXL']) + '</div>')

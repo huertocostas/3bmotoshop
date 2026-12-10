@@ -64,7 +64,7 @@
     return cart.map(function (l, i) {
       var sel = l.s ? '<select data-i="' + i + '" class="' + (l.talle || state.may ? "" : "need") + '" aria-label="Talle de ' + esc(l.name) + '"><option value="">' + (state.may ? "Talle (opcional)" : "Elegí talle") + "</option>" +
         (l.sizes && l.sizes.length ? l.sizes : TALLES).map(function (t) { return '<option' + (l.talle === t ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select>" : "";
-      return '<div class="line"><img src="' + esc(l.thumb || ("img/p/" + l.id + "-320.webp")) + '" alt="" width="64" height="80"><div><h4>' + esc(l.name) + '</h4><div class="lp">' + (state.may ? '<span class="tachado">' + money(l.price) + "</span> minorista" : money(l.price)) + "</div>" + sel + "</div>" +
+      return '<div class="line"><img src="' + esc((l.thumb || "img/p/" + l.id + "-320.webp").replace(/^(?!\/|https?:)/, "/")) + '" alt="" width="64" height="80"><div><h4>' + esc(l.name) + '</h4><div class="lp">' + (state.may ? '<span class="tachado">' + money(l.price) + "</span> minorista" : money(l.price)) + "</div>" + sel + "</div>" +
         '<div class="qty"><button type="button" data-q="-1" data-i="' + i + '" aria-label="Quitar uno">−</button><span>' + l.qty + '</span><button type="button" data-q="1" data-i="' + i + '" aria-label="Agregar uno">+</button></div></div>';
     }).join("");
   }
@@ -266,7 +266,8 @@
     if (!sheet.open) sheet.showModal();
     sheet.scrollTop = 0;
     // El botón Atrás del celular cierra la página del producto, y el enlace con #p-<id> se puede compartir
-    if (!noPush && location.hash !== "#p-" + id) history.pushState({ ficha: 1 }, "", "#p-" + id);
+    var path = "/p/" + name.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + id;
+    if (!noPush && location.pathname !== path) history.pushState({ ficha: 1 }, "", path);
     // La ficha crece desde la foto que se tocó (origen de la animación = centro de la foto, relativo a la ficha)
     var from = (card.querySelector(".prod__img") || card).getBoundingClientRect(), to = sheet.getBoundingClientRect();
     sheet.style.setProperty("--fx", (from.left + from.width / 2 - to.left) + "px");
@@ -274,7 +275,7 @@
   }
   d.addEventListener("click", function (ev) {
     var hit = ev.target.closest(".prod__img, .prod h4");
-    if (hit) return ficha(hit.closest(".prod"));
+    if (hit) { ev.preventDefault(); return ficha(hit.closest(".prod")); }
   });
   d.addEventListener("keydown", function (ev) {
     if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches && ev.target.matches(".prod__img")) { ev.preventDefault(); ficha(ev.target.closest(".prod")); }
@@ -286,10 +287,11 @@
     if (ev.target.closest("[data-fadd]")) { sheet.close(); fichaCard.querySelector(".add").click(); }
   });
   sheet.addEventListener("close", function () {
-    if (/^#p-/.test(location.hash)) { if (history.state && history.state.ficha) history.back(); else history.replaceState(null, "", location.pathname + location.search); }
+    if (/^\/p\//.test(location.pathname) || /^#p-/.test(location.hash)) { if (history.state && history.state.ficha) history.back(); else history.replaceState(null, "", "/"); }
   });
   function fromHash() {
-    var m = /^#p-([0-9a-z]+)$/.exec(location.hash), b = m && d.querySelector('.add[data-id="' + m[1] + '"]');
+    // /p/<nombre>-<id> es el link propio del producto; #p-<id> queda por las etiquetas QR ya impresas
+    var m = /^\/p\/.*-([0-9a-z]+)\/?$/.exec(location.pathname) || /^#p-([0-9a-z]+)$/.exec(location.hash), b = m && d.querySelector('.add[data-id="' + m[1] + '"]');
     if (b) ficha(b.closest(".prod"), true); else if (sheet.open) sheet.close();
   }
   window.addEventListener("popstate", fromHash);
