@@ -72,9 +72,9 @@ for cat in ORDER:
                    "image": f"{SITE_URL}/img/p/{it['id']}-480.webp", "description": it["desc"],
                    "offers": {"@type": "Offer", "price": it["value"], "priceCurrency": "ARS", "availability": "https://schema.org/InStock"}})
     n = len(items)
-    blocks.append(f'<details class="brand" id="m-{s}"><summary class="brand__head"><h3>{e(cat)}</h3>'
-                  f'<p class="mono">{n} {"modelo" if n == 1 else "modelos"} · desde {lo}</p><span class="chev" aria-hidden="true"></span></summary>'
-                  f'<div class="grid">{"".join(cards)}</div></details>')
+    blocks.append(f'<section class="brand" id="m-{s}"><div class="brand__head"><h3>{e(cat)}</h3>'
+                  f'<p class="mono">{n} {"modelo" if n == 1 else "modelos"} · desde {lo}</p></div>'
+                  f'<div class="grid">{"".join(cards)}</div></section>')
 
 ldjson = json.dumps({"@context": "https://schema.org", "@type": "ItemList", "name": "Catálogo 3B Moto Shop",
                      "itemListElement": [{"@type": "ListItem", "position": i + 1, "item": p} for i, p in enumerate(ld)]},
@@ -87,7 +87,7 @@ section = f'''<!--CATALOGO:START-->
       <p class="mono kicker">Catálogo y precios</p>
       <h2>Elegí por marca</h2>
     </div>
-    <p class="cat-hint">{total} productos en {len(blocks)} categorías. Tocá una marca para ver modelos y precios.<br><span class="cuotas">Pagá en cuotas con tarjeta por Mercado Pago: el costo de cada plan lo ves antes de confirmar.</span></p>
+    <p class="cat-hint">{total} productos en {len(blocks)} categorías. Tocá una marca para ir directo a sus modelos.<br><span class="cuotas">Pagá en cuotas con tarjeta por Mercado Pago: el costo de cada plan lo ves antes de confirmar.</span></p>
     <div class="brands-list">{"".join(blocks)}</div>
     <p class="cat-note">Precios del <a href="https://catalogo.treinta.co/3B_Motoshop-Catalogo" target="_blank" rel="noopener">catálogo online</a> al {FECHA}. Pueden cambiar sin aviso: consultá stock y talle por WhatsApp antes de comprar.</p>
   </div>
