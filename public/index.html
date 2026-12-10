@@ -173,17 +173,19 @@ section[id]{scroll-margin-top:64px}
 .prod[hidden],.brand[hidden]{display:none}
 @media (max-width:600px){.finder select{flex:1 1 40%}.chips{margin-right:0}}
 .brands-list{display:grid;gap:8px}
-.brand{border:1px solid var(--line);border-radius:16px;background:var(--card);scroll-margin-top:80px;transition:border-color var(--fast) var(--ease)}
+.brand{border:1px solid var(--line);border-radius:16px;background:var(--card);transition:border-color var(--fast) var(--ease)}
 .brand__head{display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px;padding:16px 24px;min-height:72px;border-radius:16px 16px 0 0;border-bottom:1px solid var(--line)}
 .brand__head h3{font-size:var(--fs-xl)}
 .brand__head p{color:var(--muted)}
 .brand .grid{padding:8px 16px 16px}
 @media (max-width:600px){.brand__head{grid-template-columns:1fr;gap:4px;padding:16px}}
 /* botones de marca: llevan directo a cada marca */
-.brand-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
-.brand-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line-2);border-radius:980px;color:var(--text);text-decoration:none;font-size:var(--fs-sm);transition:background-color var(--fast) var(--ease)}
+.brand-nav{position:sticky;top:64px;z-index:5;display:flex;gap:8px;margin:0 0 16px;padding:8px 0;background:var(--bg);overflow-x:auto;scrollbar-width:none}
+.brand-nav a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line-2);border-radius:980px;color:var(--text);text-decoration:none;font-size:var(--fs-sm);transition:background-color var(--fast) var(--ease)}
 .brand-nav a:hover{background:var(--raised)}
-@media (max-width:600px){.brand-nav{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(var(--gutter) * -1);padding-inline:var(--gutter);scrollbar-width:none}.brand-nav a{flex:none}}
+@media (max-width:600px){.brand-nav{margin-inline:calc(var(--gutter) * -1);padding-inline:var(--gutter)}}
+.brands-list .brand{scroll-margin-top:136px}
+@media (min-width:601px){.brand-nav{flex-wrap:wrap}.brands-list .brand{scroll-margin-top:192px}}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .prod{display:flex;flex-direction:column;border-radius:12px;overflow:hidden;background:var(--bg);border:1px solid var(--line);transition:border-color var(--fast) var(--ease)}
 .prod:hover{border-color:var(--line-2)}
