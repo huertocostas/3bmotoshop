@@ -23,7 +23,7 @@ export async function onRequestGet(ctx) {
   const desc = `${p.name}${p.desc ? ": " + p.desc : ""}. ${money(p.price)}${p.sizes?.length ? ", talles " + p.sizes.join(", ") : ""}. Comprá online o retiralo en Av. Moreno Sur 652, Santiago del Estero.`;
   // La vista previa de WhatsApp no siempre muestra WebP: las fotos del catálogo tienen copia JPG (img/p/*-480.jpg).
   // shortcut: las fotos subidas desde el panel (media/) no tienen JPG y van en WebP; generarlo al subir si la vista previa falla.
-  const img = !p.img ? url.origin + "/og.jpg" : url.origin + imgUrl(p, 480).replace(/^(\/img\/p\/.+)\.webp$/, "$1.jpg");
+  const img = !p.img ? url.origin + "/og.jpg" : url.origin + imgUrl(p, 480, "jpg");
   const ld = JSON.stringify({ "@context": "https://schema.org", "@type": "Product", name: p.name, description: p.desc || undefined, image: img, url: full,
     brand: { "@type": "Brand", name: p.brand === "Accesorios" ? "3B Moto Shop" : p.brand.split(" ")[0] },
     offers: { "@type": "Offer", price: p.price, priceCurrency: "ARS", availability: "https://schema.org/InStock", url: full,
