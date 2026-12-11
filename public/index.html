@@ -333,14 +333,14 @@ section[id]{scroll-margin-top:64px}
 @media (max-width:700px){.prod__act{width:100%}.add{flex:1}}
 
 /* franja */
-.envio__grid{display:grid;grid-template-columns:1.15fr 1fr;gap:clamp(32px,5vw,72px);align-items:center}
-.envio__img{margin:0;border-radius:28px;overflow:hidden;aspect-ratio:4/3;background:var(--raised);box-shadow:0 30px 80px rgba(0,0,0,.45)}
-.envio__img img{width:100%;height:100%;object-fit:cover;object-position:32% 50%}
-.envio__txt .kicker{font-size:var(--fs-lg);line-height:1.3;font-weight:600;color:var(--text)}
-.envio__txt h2{margin-top:12px;font-size:var(--fs-3xl)}
-.envio__txt>p:not(.kicker){margin-top:20px;color:var(--text);opacity:.85;font-size:var(--fs-xl);line-height:1.45;letter-spacing:-.01em;max-width:30ch}
-.envio__cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
-@media (max-width:860px){.envio__grid{grid-template-columns:1fr}.envio__txt{order:-1}.envio__img{border-radius:20px}}
+
+
+
+
+
+
+
+@media (max-width:860px){}
 
 /* opiniones */
 .quotes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
@@ -489,6 +489,11 @@ body{--bg-0:#353c48;--bg:#2b313b;--card:#353c48;--raised:#404856;--text:#eef0f3;
 .btn:hover,.add:hover{background:#fff}
 .btn--ghost:hover,.ask:hover,.map__load:hover{background:var(--raised)}
 .err{color:var(--bad)}
+.envio__box{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px 20px;padding:20px 24px;border:1px solid var(--line);border-radius:20px;background:var(--card)}
+.envio__ico{width:32px;height:32px;color:var(--accent)}
+.envio__box h2{font-size:var(--fs-lg)}
+.envio__box p{margin:4px 0 0;color:var(--text-2);font-size:var(--fs-sm)}
+@media (max-width:600px){.envio__box{grid-template-columns:auto 1fr;padding:16px}.envio__box .btn{grid-column:1/-1}}
 .top.is-solid{background:rgba(12,13,22,.95)}
 .foot{background:var(--bg)}  /* pie oscuro: el logo tiene letras blancas */
 .brand{background:var(--card)}
@@ -576,14 +581,12 @@ body{--bg-0:#353c48;--bg:#2b313b;--card:#353c48;--raised:#404856;--text:#eef0f3;
   </div>
 </section>
 
-<section class="sec envio" aria-labelledby="envioTitle">
-  <div class="wrap envio__grid">
-    <figure class="envio__img"><img src="/img/rider-1600.webp" srcset="/img/rider-800.webp 800w, /img/rider-1600.webp 1600w" sizes="(max-width:860px) 100vw, 640px" width="1600" height="900" loading="lazy" decoding="async" alt="Motociclista con casco integral en una avenida arbolada al atardecer"></figure>
-    <div class="envio__txt">
-      <p class="kicker">Envíos</p>
-      <h2 id="envioTitle">Hasta tu puerta, en todo el país</h2>
-      <p>Despachamos desde Santiago del Estero. Elegí tu casco en la web, pagá con Mercado Pago y coordinamos el envío por WhatsApp.</p>
-      <div class="envio__cta"><a class="btn" href="https://wa.me/543856229058?text=Hola!%20Quiero%20consultar%20el%20costo%20de%20env%C3%ADo%20a%20" target="_blank" rel="noopener">Consultar envío</a></div>
+<section class="sec envio" aria-labelledby="envioTitle" style="padding-top:0">
+  <div class="wrap">
+    <div class="envio__box">
+      <svg class="envio__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>
+      <div><h2 id="envioTitle">Envíos a todo el país</h2><p>Despachamos desde Santiago del Estero y coordinamos el envío por WhatsApp.</p></div>
+      <a class="btn btn--ghost" href="https://wa.me/543856229058?text=Hola!%20Quiero%20consultar%20el%20costo%20de%20env%C3%ADo%20a%20" target="_blank" rel="noopener">Consultar envío</a>
     </div>
   </div>
 </section>
