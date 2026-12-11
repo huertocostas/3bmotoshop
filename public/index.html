@@ -6,7 +6,7 @@
 <title>3B Moto Shop · Cascos certificados en Santiago del Estero</title>
 <meta name="description" content="3B Moto Shop: cascos certificados y accesorios para moto en Santiago del Estero. Venta mayorista y minorista, envíos a todo el país. Av. Moreno Sur 652.">
 <link rel="canonical" href="https://3bmotoshop.pages.dev/">
-<meta name="theme-color" content="#08091A">
+<meta name="theme-color" content="#0c0d16">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_AR">
 <meta property="og:site_name" content="3B Moto Shop">
@@ -480,6 +480,26 @@ body{letter-spacing:-.003em}
 #catalogo .off-tag{margin:0;font-size:12px}
 @media (max-width:1020px){#catalogo .grid{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:700px){#catalogo .grid{grid-template-columns:repeat(3,1fr);gap:6px}#catalogo .brand .grid{padding:4px 8px 8px}#catalogo .prod{border-radius:10px}#catalogo .prod__body{padding:6px 6px 8px}#catalogo .prod h4{font-size:12px}#catalogo .prod .price{font-size:13px}}
+/* Tema claro: del catálogo para abajo, ficha, carrito y avisos. El menú y la presentación siguen oscuros (logo con letras blancas y video oscuro). */
+body{color-scheme:light;--bg-0:#ffffff;--bg:#f5f6f8;--card:#ffffff;--raised:#eceef2;--text:#16181d;--text-2:#4f5562;--muted:#646a78;--line:rgba(22,24,29,.10);--line-2:rgba(22,24,29,.18);--accent:#08798b;--on-accent:#ffffff;--ok:#1d7f50;--warn:#8a5d00;--bad:#c42f35}
+.top,.hero,.foot{color-scheme:dark;--bg-0:#08090f;--bg:#0c0d16;--card:#12131e;--raised:#1a1b28;--text:#ececf2;--text-2:#a7a9bb;--muted:#868aa0;--line:rgba(236,236,244,.08);--line-2:rgba(236,236,244,.16);--accent:#3fe0f5;--on-accent:#06121a;color:var(--text)}
+.hero__shade{background:linear-gradient(0deg,rgba(12,13,22,.85) 0%,rgba(12,13,22,.6) 55%,rgba(12,13,22,.4) 100%)}
+.btn:hover,.add:hover{background:#2c2f38}
+.top .btn:hover,.hero .btn:hover{background:#fff}
+.btn--ghost:hover,.ask:hover,.map__load:hover{background:var(--raised)}
+.err{color:var(--bad)}
+.top.is-solid{background:rgba(12,13,22,.95)}
+.foot{background:var(--bg)}  /* pie oscuro: el logo tiene letras blancas */
+.brand{background:var(--card);box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.prod{background:var(--card)}
+.prod:hover{border-color:var(--line-2);box-shadow:0 4px 14px rgba(16,24,40,.08)}
+.envio__img{box-shadow:0 20px 50px rgba(16,24,40,.15)}
+.promo{box-shadow:0 24px 64px rgba(16,24,40,.25)}
+.ck{box-shadow:0 12px 32px rgba(16,24,40,.18)}
+.drawer__panel{background:rgba(255,255,255,.94);border-left-color:var(--line);box-shadow:-24px 0 60px rgba(16,24,40,.18)}
+.drawer__top,.drawer__foot{border-color:var(--line)}
+.ficha{border-color:var(--line);box-shadow:0 30px 80px rgba(16,24,40,.3)}
+.ficha .x,.promo .x{background:rgba(255,255,255,.85);color:var(--text);border-color:var(--line)}
 </style>
 </head>
 <body>
