@@ -1,8 +1,8 @@
 // GET /api/admin/catalog — catálogo completo para editar. PUT — guarda el catálogo (con control de versión).
-// El rol "local" (dueño del local) solo puede cambiar disponibilidad, stock y precio: el resto se ignora.
+// Los usuarios del local manejan todo el catálogo (productos, fotos, precios, stock). El administrador maneja usuarios y la pausa.
 // Cada guardado queda en el registro de movimientos con el antes y el después.
 import { getSession, sameOrigin } from "../../../lib/auth.js";
-import { getCatalog, saveCatalog, localEdits, cleanCatalog } from "../../../lib/catalog-store.js";
+import { getCatalog, saveCatalog, cleanCatalog } from "../../../lib/catalog-store.js";
 import { logAction, diffCatalog } from "../../../lib/audit.js";
 import { json } from "../../../lib/shop.js";
 
@@ -20,7 +20,7 @@ export async function onRequestPut({ request, env }) {
   if (!body) return json({ error: "Pedido inválido." }, 400);
   try {
     const current = await getCatalog(env);
-    const input = s.role === "admin" ? body.catalog : localEdits(current, body.catalog);
+    const input = body.catalog;
     const saved = await saveCatalog(env, input, body.version);
     const { lines, changes } = diffCatalog(current, cleanCatalog({ ...input, dolar: current.dolar ?? null }));
     if (lines.length) await logAction(env, s, "catalogo", lines, { changes, version: saved.version });

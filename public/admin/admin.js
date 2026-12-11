@@ -52,7 +52,7 @@
       if (r._status === 401) return showLogin();
       if (!r.products) return showLogin(r.error || "No se pudo cargar el catálogo.");
       cat = { brands: r.brands.slice(), products: r.products.map(function (p) { return Object.assign({}, p); }), dolar: r.dolar || null, dolarFecha: r.dolarFecha || null };
-      version = r.version; role = r.role || "admin"; me = r.user || ""; if (role !== "admin" && tab === "users") tab = "cat"; dirty = false; render();
+      version = r.version; role = r.role || "admin"; me = r.user || ""; if (role === "admin") tab = "users"; else if (tab === "users") tab = "cat"; dirty = false; render();
     });
   }
 
@@ -63,12 +63,13 @@
     return parts.length ? "Stock: " + parts.join(" · ") : "Sin stock";
   }
   function header() {
-    return '<header class="top"><div class="wrap"><img src="/img/logo-88.webp" alt="3B Moto Shop" width="151" height="34">' +
-      '<nav class="tabs" aria-label="Secciones"><button type="button" data-tab="cat"' + (tab === "cat" ? ' aria-current="page"' : "") + '>Catálogo</button>' +
+    var b = '<header class="top"><div class="wrap"><img src="/img/logo-88.webp" alt="3B Moto Shop" width="151" height="34"><nav class="tabs" aria-label="Secciones">';
+    // El administrador solo maneja usuarios y la pausa; el local maneja todo lo demás.
+    if (role === "admin") return b + '<button type="button" data-tab="users" aria-current="page">Usuarios</button></nav><span class="sp"></span></div></header>';
+    return b + '<button type="button" data-tab="cat"' + (tab === "cat" ? ' aria-current="page"' : "") + '>Catálogo</button>' +
       '<button type="button" data-tab="ventas"' + (tab === "ventas" ? ' aria-current="page"' : "") + ">Ventas</button>" +
       '<button type="button" data-tab="stats"' + (tab === "stats" ? ' aria-current="page"' : "") + ">Estadísticas</button>" +
-      '<button type="button" data-tab="mays"' + (tab === "mays" ? ' aria-current="page"' : "") + ">Mayoristas</button>" +
-      (role === "admin" ? '<button type="button" data-tab="users"' + (tab === "users" ? ' aria-current="page"' : "") + ">Usuarios</button>" : "") + "</nav><span class=\"sp\"></span>" +
+      '<button type="button" data-tab="mays"' + (tab === "mays" ? ' aria-current="page"' : "") + ">Mayoristas</button></nav><span class=\"sp\"></span>" +
       (tab === "cat" ? '<span id="status" class="status"></span><button class="btn" id="save" type="button">Guardar cambios</button>' : "") + "</div></header>";
   }
 
@@ -78,12 +79,11 @@
     if (tab === "users") return renderUsers();
     if (tab === "mays") return renderMays();
     if (tab === "stats") return renderStats();
-    var q = query.trim().toLowerCase(), full = role === "admin";
+    var q = query.trim().toLowerCase();
     var html = header() + '<main class="wrap">' +
       '<div class="bar"><input type="search" id="q" placeholder="Buscar producto…" value="' + esc(query) + '" aria-label="Buscar producto">' +
-      (full ? '<button class="btn btn--ghost" id="add" type="button">' + I.plus + 'Agregar producto</button>' : "") + '</div>' + dolarBox() +
-      '<p class="help">' + (full ? "Cambiá precios y disponibilidad acá mismo, o tocá el lápiz para editar todo (foto, stock por talle, marca, categoría)."
-        : "Cambiá precios acá mismo, prendé o apagá cada producto para mostrarlo o sacarlo de la página, y tocá el lápiz para cambiar el stock por talle. Para cargar productos nuevos o cambiar fotos y nombres, escribile al administrador de la web.") +
+      '<button class="btn btn--ghost" id="add" type="button">' + I.plus + 'Agregar producto</button>' + '</div>' + dolarBox() +
+      '<p class="help">Cambiá precios y prendé o apagá cada producto acá mismo, o tocá el lápiz para editar todo (fotos, stock por talle, marca, categoría). Para sumar uno nuevo, tocá <b>Agregar producto</b>.' +
       " Cada venta pagada descuenta el stock sola. Después tocá <b>Guardar cambios</b>: se ve en la página al instante. " +
       '<a href="/#catalogo" target="_blank" rel="noopener" style="color:var(--cyan)">Ver página</a> · ' + (me ? "Entraste como <b>" + esc(me) + "</b> · " : "") + '<a href="#" id="logout" style="color:var(--muted)">Salir</a></p>';
     var shown = 0;
@@ -93,7 +93,7 @@
       shown += items.length;
       var total = cat.products.filter(function (p) { return p.brand === b; }).length;
       html += '<section class="group"><div class="group__head"><h2>' + esc(b) + "<small>" + total + (total === 1 ? " producto" : " productos") + "</small></h2>" +
-        (q || !full ? "" : '<button class="ico" data-mv="' + bi + '" data-d="-1" aria-label="Subir marca ' + esc(b) + '"' + (bi === 0 ? " disabled" : "") + '>' + I.up + '</button><button class="ico" data-mv="' + bi + '" data-d="1" aria-label="Bajar marca ' + esc(b) + '"' + (bi === cat.brands.length - 1 ? " disabled" : "") + ">" + I.down + "</button>" +
+        (q ? "" : '<button class="ico" data-mv="' + bi + '" data-d="-1" aria-label="Subir marca ' + esc(b) + '"' + (bi === 0 ? " disabled" : "") + '>' + I.up + '</button><button class="ico" data-mv="' + bi + '" data-d="1" aria-label="Bajar marca ' + esc(b) + '"' + (bi === cat.brands.length - 1 ? " disabled" : "") + ">" + I.down + "</button>" +
           '<button class="ico" data-rn="' + bi + '" aria-label="Renombrar marca ' + esc(b) + '">' + I.edit + '</button>') + "</div>";
       items.sort(function (a, c) { return a.price - c.price; }).forEach(function (p) {
         var sizes = stockText(p);
@@ -416,8 +416,8 @@
       return;
     }
     if (users.error) { app.innerHTML = html + '<p class="empty">' + esc(users.error) + "</p></main>"; return; }
-    html += '<p class="help">Vos sos el administrador (<b>' + esc(users.admin) + "</b>): solo vos cargás y borrás productos, fotos y marcas, y manejás los usuarios. " +
-      "Los usuarios que crees acá pueden prender o apagar productos, cambiar precios y stock por talle, y manejar las ventas. " + '<a href="#" id="logout" style="color:var(--muted)">Salir</a></p>';
+    html += '<p class="help">Vos sos el administrador (<b>' + esc(users.admin) + "</b>): manejás los usuarios y sos el único que puede poner la página en pausa. " +
+      "Los usuarios que crees acá manejan todo lo demás: cargar productos y fotos, prenderlos o apagarlos, precios y stock por talle, ventas, mayoristas y estadísticas. " + '<a href="/#catalogo" target="_blank" rel="noopener" style="color:var(--cyan)">Ver página</a> · ' + '<a href="#" id="logout" style="color:var(--muted)">Salir</a></p>';
     html += sysHtml();
     html += '<section class="group"><div class="group__head"><h2>Nuevo usuario</h2></div>' +
       '<form id="uf" style="display:grid;gap:12px;max-width:560px"><div class="two"><label>Usuario<input type="text" name="user" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" required placeholder="por ejemplo, dueno"></label>' +
@@ -542,29 +542,7 @@
   }
 
   // ---------- Editar / agregar ----------
-  // Dueño del local: stock por talle y disponibilidad (el precio lo cambia en la lista).
-  function editStock(id) {
-    var p = find(id), st = p.stock || {}, dlg = document.getElementById("dlg"), sized = p.sizes !== null;
-    var qty = function (name, label, v) { return '<label class="qty"><span>' + label + '</span><input type="number" name="' + name + '" min="0" max="9999" step="1" inputmode="numeric" value="' + (v || 0) + '"></label>'; };
-    dlg.innerHTML = '<form method="dialog" id="ef"><div class="mhead"><h3 style="font-size:var(--fs-lg)">' + esc(p.name) + '</h3><button class="ico" value="cancel" aria-label="Cerrar">' + I.x + '</button></div><div class="mbody">' +
-      '<fieldset style="border:0;padding:0;margin:0;display:grid;gap:12px"><legend style="color:var(--muted);font-size:var(--fs-sm);margin-bottom:8px">' + (sized ? "Stock: unidades por talle (0 = no hay)" : "Stock") + "</legend>" +
-      (sized ? '<div class="sizes">' + TALLES.map(function (t) { return qty("sz_" + t, t, st[t]); }).join("") + "</div>" : qty("sz_unico", "Unidades", st[UNICO])) + "</fieldset>" +
-      '<label class="check"><input type="checkbox" name="active"' + (p.active !== false ? " checked" : "") + "> Mostrar en la página (disponible)</label>" +
-      '</div><div class="mfoot"><span></span><span style="display:flex;gap:12px"><button class="btn btn--ghost" value="cancel">Cancelar</button><button class="btn" type="button" id="ok">Listo</button></span></div></form>';
-    var f = document.getElementById("ef");
-    document.getElementById("ok").addEventListener("click", function () {
-      var n = function (el) { return Math.max(0, Math.min(9999, Math.round(Number(el.value) || 0))); };
-      p.stock = {};
-      if (sized) { TALLES.forEach(function (t) { p.stock[t] = n(f["sz_" + t]); }); p.sizes = TALLES.filter(function (t) { return p.stock[t] > 0; }); }
-      else p.stock[UNICO] = n(f.sz_unico);
-      p.active = f.active.checked;
-      dlg.close(); markDirty(); render(); toast("Cambios listos. Acordate de guardar.");
-    });
-    dlg.showModal();
-  }
-
   function edit(id) {
-    if (role !== "admin") return id && editStock(id);
     var isNew = !id;
     var p = isNew ? { id: "p" + Date.now().toString(36), brand: cat.brands[0] || "", categoria: "Integral", name: "", desc: "", price: 0, img: "", sizes: [], stock: {}, active: true } : Object.assign({}, find(id));
     p.fotos = (p.fotos || []).slice();

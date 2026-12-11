@@ -13,9 +13,7 @@ function kind(b) {
 
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ error: "Iniciá sesión." }, 401);
-  const role = await isAdmin(request, env);
-  if (!role) return json({ error: "Iniciá sesión." }, 401);
-  if (role !== "admin") return json({ error: "Las fotos las carga el administrador de la web." }, 403);
+  if (!(await isAdmin(request, env))) return json({ error: "Iniciá sesión." }, 401);
   if (!env.DATA) return json({ error: "Falta configurar el almacenamiento (KV)." }, 503);
   const form = await request.formData().catch(() => null);
   const big = form && form.get("w480"), small = form && form.get("w320");
