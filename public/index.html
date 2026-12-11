@@ -482,7 +482,7 @@ body{letter-spacing:-.003em}
 @media (max-width:700px){#catalogo .grid{grid-template-columns:repeat(3,1fr);gap:6px}#catalogo .brand .grid{padding:4px 8px 8px}#catalogo .prod{border-radius:10px}#catalogo .prod__body{padding:6px 6px 8px}#catalogo .prod h4{font-size:12px}#catalogo .prod .price{font-size:13px}}
 /* Tema gris pizarra: del catálogo para abajo, ficha, carrito y avisos, menos oscuro que el resto. El menú, la presentación y el pie siguen en el tono original. */
 body{--bg-0:#353c48;--bg:#2b313b;--card:#353c48;--raised:#404856;--text:#eef0f3;--text-2:#c3c8d1;--muted:#a3aab6;--line:rgba(238,240,243,.12);--line-2:rgba(238,240,243,.22);--accent:#5fd3e6;--on-accent:#06121a}
-.top,.hero,.foot{color-scheme:dark;--bg-0:#08090f;--bg:#0c0d16;--card:#12131e;--raised:#1a1b28;--text:#ececf2;--text-2:#a7a9bb;--muted:#868aa0;--line:rgba(236,236,244,.08);--line-2:rgba(236,236,244,.16);--accent:#3fe0f5;--on-accent:#06121a;color:var(--text)}
+.top,.hero{color-scheme:dark;--bg-0:#08090f;--bg:#0c0d16;--card:#12131e;--raised:#1a1b28;--text:#ececf2;--text-2:#a7a9bb;--muted:#868aa0;--line:rgba(236,236,244,.08);--line-2:rgba(236,236,244,.16);--accent:#3fe0f5;--on-accent:#06121a;color:var(--text)}
 @media (max-width:640px){.hero__cta{flex-wrap:nowrap;gap:8px;margin-top:16px}.hero__cta .btn{min-height:44px;padding:0 14px;font-size:var(--fs-sm)}}
 .hero h1{max-width:none}.hero h1 em{max-width:none;margin-top:8px}.hero__lead{max-width:46rem;font-size:var(--fs-md)}
 .hero__shade{background:linear-gradient(90deg,rgba(12,13,22,.88) 0%,rgba(12,13,22,.7) 55%,rgba(12,13,22,.55) 100%)}  /* imagen de fondo más apagada: que acompañe, no que impacte */
@@ -495,7 +495,8 @@ body{--bg-0:#353c48;--bg:#2b313b;--card:#353c48;--raised:#404856;--text:#eef0f3;
 .envio__box p{margin:4px 0 0;color:var(--text-2);font-size:var(--fs-sm)}
 @media (max-width:600px){.envio__box{grid-template-columns:auto 1fr;padding:16px}.envio__box .btn{grid-column:1/-1}}
 .top.is-solid{background:rgba(12,13,22,.95)}
-.foot{background:var(--bg)}  /* pie oscuro: el logo tiene letras blancas */
+.foot{background:var(--bg);padding-block:clamp(48px,6vw,72px) 32px}
+.foot__big{font-size:clamp(28px,3.6vw,44px)}
 .brand{background:var(--card)}
 .prod{background:var(--card)}
 .prod:hover{border-color:var(--line-2)}
