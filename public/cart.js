@@ -127,11 +127,12 @@
       d.getElementById("mayBtn").addEventListener("click", reg ? sendRegistro : sendLogin);
       return;
     }
-    var n = units(), min = mayUser.minimo || 1, falta = Math.max(0, min - n);
+    // Solo los cascos (líneas con talle) cuentan para la compra mínima.
+    var n = cart.reduce(function (s, l) { return s + (l.s ? l.qty : 0); }, 0), min = mayUser.minimo || 1, falta = Math.max(0, min - n);
     var tot = cart.reduce(function (s, l) { return s + mayPrice(l) * l.qty; }, 0);
     body.innerHTML = maySwitch() + '<p class="maynote">Hola, <b>' + esc(mayUser.nombre) + '</b>. Estás comprando a precio mayorista. <a href="#" id="maySalir">Salir</a></p>' +
       (cart.length ? linesHtml() : '<p class="empty">Tu carrito está vacío.<br>Agregá cascos del catálogo.</p>') +
-      '<p class="maymin' + (falta ? " falta" : "") + '">Compra mínima: ' + min + " cascos. " + (falta ? (falta === 1 ? "Te falta 1 casco." : "Te faltan " + falta + " cascos.") : "Ya llegaste al mínimo.") + "</p>" +
+      '<p class="maymin' + (falta ? " falta" : "") + '">Compra mínima: ' + min + " cascos (los accesorios no cuentan). " + (falta ? (falta === 1 ? "Te falta 1 casco." : "Te faltan " + falta + " cascos.") : "Ya llegaste al mínimo.") + "</p>" +
       '<form class="form" id="mayForm" novalidate><fieldset class="opts"><legend>Entrega</legend>' +
       opt("delivery", "retiro", "Retiro en el local", "Av. Moreno Sur 652, El Morterito") + opt("delivery", "envio", "Envío", "A todo el país. El costo se coordina por WhatsApp") + "</fieldset>" +
       '<fieldset class="opts"><legend>Forma de pago</legend>' + optMay("efectivo", "Efectivo", "Pagás al retirar o al coordinar la entrega") + optMay("transferencia", "Transferencia", "Te pasamos los datos por WhatsApp") + "</fieldset>" + accept() + "</form>";
