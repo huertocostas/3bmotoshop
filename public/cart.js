@@ -280,8 +280,8 @@
     sheet.style.setProperty("--fy", (from.top + from.height / 2 - to.top) + "px");
   }
   d.addEventListener("click", function (ev) {
-    var hit = ev.target.closest(".prod__img, .prod h4");
-    if (hit) { ev.preventDefault(); return ficha(hit.closest(".prod")); }
+    var hit = !ev.target.closest(".add, .ask, .pedir, .sz") && ev.target.closest(".prod");
+    if (hit) { ev.preventDefault(); return ficha(hit); }
   });
   d.addEventListener("keydown", function (ev) {
     if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches && ev.target.matches(".prod__img")) { ev.preventDefault(); ficha(ev.target.closest(".prod")); }
