@@ -565,7 +565,7 @@
       '<label class="check"><input type="checkbox" name="nosize"' + (p.sizes === null ? " checked" : "") + "> Este producto no usa talle (por ejemplo, antiparras)</label>" +
       '<label class="qty" id="unico"><span>Unidades</span><input type="number" name="sz_unico" min="0" max="9999" step="1" inputmode="numeric" value="' + (st[UNICO] || 0) + '"></label></fieldset>' +
       '<label class="check"><input type="checkbox" name="active"' + (p.active !== false ? " checked" : "") + "> Mostrar en la página (disponible)</label>" +
-      '<p class="err" id="eerr" role="alert"></p></div><div class="mfoot">' + (isNew ? "<span></span>" : '<button class="btn btn--danger" type="button" id="del">Borrar producto</button>') +
+      '<p class="err" id="eerr" role="alert"></p></div><div class="mfoot">' + '<span></span>' +
       '<span style="display:flex;gap:12px"><button class="btn btn--ghost" value="cancel">Cancelar</button><button class="btn" type="button" id="ok">Listo</button></span></div></form>';
     var f = document.getElementById("ef");
     function syncSizes() { document.getElementById("sizes").hidden = f.nosize.checked; document.getElementById("unico").hidden = !f.nosize.checked; }
@@ -612,11 +612,6 @@
       if (isNew) cat.products.push(p); else Object.assign(find(p.id), p);
       dlg.close(); markDirty(); render();
       toast(isNew ? "Producto agregado. Acordate de guardar." : "Cambios listos. Acordate de guardar.");
-    });
-    var del = document.getElementById("del");
-    if (del) del.addEventListener("click", function () {
-      if (!confirm('¿Borrar "' + p.name + '" del catálogo? Se borra de la página cuando guardes.')) return;
-      cat.products = cat.products.filter(function (x) { return x.id !== p.id; }); dlg.close(); markDirty(); render();
     });
     dlg.showModal();
   }
