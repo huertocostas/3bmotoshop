@@ -480,26 +480,21 @@ body{letter-spacing:-.003em}
 #catalogo .off-tag{margin:0;font-size:12px}
 @media (max-width:1020px){#catalogo .grid{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:700px){#catalogo .grid{grid-template-columns:repeat(3,1fr);gap:6px}#catalogo .brand .grid{padding:4px 8px 8px}#catalogo .prod{border-radius:10px}#catalogo .prod__body{padding:6px 6px 8px}#catalogo .prod h4{font-size:12px}#catalogo .prod .price{font-size:13px}}
-/* Tema claro: del catálogo para abajo, ficha, carrito y avisos. El menú y la presentación siguen oscuros (logo con letras blancas y video oscuro). */
-body{color-scheme:light;--bg-0:#ffffff;--bg:#f5f6f8;--card:#ffffff;--raised:#eceef2;--text:#16181d;--text-2:#4f5562;--muted:#646a78;--line:rgba(22,24,29,.10);--line-2:rgba(22,24,29,.18);--accent:#08798b;--on-accent:#ffffff;--ok:#1d7f50;--warn:#8a5d00;--bad:#c42f35}
+/* Tema gris pizarra: del catálogo para abajo, ficha, carrito y avisos, menos oscuro que el resto. El menú, la presentación y el pie siguen en el tono original. */
+body{--bg-0:#353c48;--bg:#2b313b;--card:#353c48;--raised:#404856;--text:#eef0f3;--text-2:#c3c8d1;--muted:#a3aab6;--line:rgba(238,240,243,.12);--line-2:rgba(238,240,243,.22);--accent:#5fd3e6;--on-accent:#06121a}
 .top,.hero,.foot{color-scheme:dark;--bg-0:#08090f;--bg:#0c0d16;--card:#12131e;--raised:#1a1b28;--text:#ececf2;--text-2:#a7a9bb;--muted:#868aa0;--line:rgba(236,236,244,.08);--line-2:rgba(236,236,244,.16);--accent:#3fe0f5;--on-accent:#06121a;color:var(--text)}
 .hero__shade{background:linear-gradient(0deg,rgba(12,13,22,.85) 0%,rgba(12,13,22,.6) 55%,rgba(12,13,22,.4) 100%)}
-.btn:hover,.add:hover{background:#2c2f38}
-.top .btn:hover,.hero .btn:hover{background:#fff}
+.btn:hover,.add:hover{background:#fff}
 .btn--ghost:hover,.ask:hover,.map__load:hover{background:var(--raised)}
 .err{color:var(--bad)}
 .top.is-solid{background:rgba(12,13,22,.95)}
 .foot{background:var(--bg)}  /* pie oscuro: el logo tiene letras blancas */
-.brand{background:var(--card);box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.brand{background:var(--card)}
 .prod{background:var(--card)}
-.prod:hover{border-color:var(--line-2);box-shadow:0 4px 14px rgba(16,24,40,.08)}
-.envio__img{box-shadow:0 20px 50px rgba(16,24,40,.15)}
-.promo{box-shadow:0 24px 64px rgba(16,24,40,.25)}
-.ck{box-shadow:0 12px 32px rgba(16,24,40,.18)}
-.drawer__panel{background:rgba(255,255,255,.94);border-left-color:var(--line);box-shadow:-24px 0 60px rgba(16,24,40,.18)}
+.prod:hover{border-color:var(--line-2)}
+.drawer__panel{background:rgba(43,49,59,.94);border-left-color:var(--line)}
 .drawer__top,.drawer__foot{border-color:var(--line)}
-.ficha{border-color:var(--line);box-shadow:0 30px 80px rgba(16,24,40,.3)}
-.ficha .x,.promo .x{background:rgba(255,255,255,.85);color:var(--text);border-color:var(--line)}
+.ficha{border-color:var(--line)}
 </style>
 </head>
 <body>
