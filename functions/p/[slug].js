@@ -10,8 +10,8 @@ export async function onRequestGet(ctx) {
   const url = new URL(request.url);
   const id = String(params.slug).split("-").pop();
   let p;
-  try { p = (await getCatalog(env)).products.find((x) => x.id === id && isSellable(x)); } catch {}
-  if (!p) return Response.redirect(url.origin + "/#catalogo", 302); // producto borrado o pausado
+  try { p = (await getCatalog(env)).products.find((x) => x.id === id && x.active !== false); } catch {}
+  if (!p) return Response.redirect(url.origin + "/#catalogo", 302); // producto borrado o pausado (sin stock sigue con su link)
   const path = productPath(p);
   if (url.pathname !== path) return Response.redirect(url.origin + path, 301); // cambió el nombre: link canónico
 
@@ -26,7 +26,7 @@ export async function onRequestGet(ctx) {
   const img = !p.img ? url.origin + "/og.jpg" : url.origin + imgUrl(p, 480, "jpg");
   const ld = JSON.stringify({ "@context": "https://schema.org", "@type": "Product", name: p.name, description: p.desc || undefined, image: img, url: full,
     brand: { "@type": "Brand", name: p.brand === "Accesorios" ? "3B Moto Shop" : p.brand.split(" ")[0] },
-    offers: { "@type": "Offer", price: p.price, priceCurrency: "ARS", availability: "https://schema.org/InStock", url: full,
+    offers: { "@type": "Offer", price: p.price, priceCurrency: "ARS", availability: `https://schema.org/${isSellable(p) ? "InStock" : "OutOfStock"}`, url: full,
       seller: { "@type": "Organization", name: "3B Moto Shop" } } }).replace(/</g, "\u003c");
   const set = (v) => ({ element(el) { el.setAttribute("content", v); } });
   return new HTMLRewriter()

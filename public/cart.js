@@ -239,8 +239,9 @@
     fichaCard = card;
     var box = card.querySelector(".prod__img"), img = box.querySelector("img"), name = card.querySelector("h4").textContent;
     var desc = card.querySelector(".prod__body p"), sz = card.querySelector(".sz"), ask = card.querySelector(".ask");
-    var brand = card.closest(".brand"), id = card.querySelector(".add").getAttribute("data-id");
+    var brand = card.closest(".brand"), id = card.getAttribute("data-id"), off = card.classList.contains("prod--off");
     var fotos = (box.getAttribute("data-fotos") || "").split(",").filter(Boolean).map(function (k) {
+      if (k.indexOf("/") > 0) return { src: "/" + k + "-480.webp", set: "", th: "/" + k + "-320.webp" }; // foto de la web (img/p o media del panel)
       return { src: "/img/g/" + k + "-960.webp", set: "/img/g/" + k + "-480.webp 480w, /img/g/" + k + "-960.webp 960w", th: "/img/g/" + k + "-480.webp" };
     });
     if (!fotos.length && img) fotos = [{ src: img.getAttribute("src"), set: "", th: img.getAttribute("src") }];
@@ -255,8 +256,9 @@
       '<div class="ficha__body">' + (brand ? '<p class="kicker">' + esc(brand.querySelector("h3").textContent) + "</p>" : "") + "<h3>" + esc(name) + "</h3>" +
       '<span class="price">' + esc(card.querySelector(".price").textContent) + "</span>" +
       (sz ? '<div class="ficha__sz"><p>Talles</p>' + sz.outerHTML + "</div>" : "") +
+      (off ? '<p class="off-tag">No disponible por ahora. Escribinos y te avisamos cuando entre o si lo podemos conseguir.</p><div class="ficha__foot"><a class="btn" href="' + esc(card.querySelector(".pedir").href) + '" target="_blank" rel="noopener">Pedilo por WhatsApp</a></div>' :
       '<div class="ficha__foot"><button class="btn" type="button" data-fadd>Agregar al carrito</button>' +
-      (ask ? '<a class="btn btn--ghost" href="' + esc(ask.href) + '" target="_blank" rel="noopener">Consultar por WhatsApp</a>' : "") + "</div>" +
+      (ask ? '<a class="btn btn--ghost" href="' + esc(ask.href) + '" target="_blank" rel="noopener">Consultar por WhatsApp</a>' : "") + "</div>") +
       (desc ? '<div class="ficha__desc"><h4>Descripción</h4><p>' + esc(desc.textContent) + "</p></div>" : "") + "</div>";
     var main = sheet.querySelector(".ficha__main");
     main.addEventListener("scroll", function () {
@@ -291,8 +293,8 @@
   });
   function fromHash() {
     // /p/<nombre>-<id> es el link propio del producto; #p-<id> queda por las etiquetas QR ya impresas
-    var m = /^\/p\/.*-([0-9a-z]+)\/?$/.exec(location.pathname) || /^#p-([0-9a-z]+)$/.exec(location.hash), b = m && d.querySelector('.add[data-id="' + m[1] + '"]');
-    if (b) ficha(b.closest(".prod"), true); else if (sheet.open) sheet.close();
+    var m = /^\/p\/.*-([0-9a-z]+)\/?$/.exec(location.pathname) || /^#p-([0-9a-z]+)$/.exec(location.hash), b = m && d.querySelector('.prod[data-id="' + m[1] + '"]');
+    if (b) ficha(b, true); else if (sheet.open) sheet.close();
   }
   window.addEventListener("popstate", fromHash);
   fromHash();

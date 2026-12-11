@@ -70,6 +70,10 @@ dialog::backdrop{background:rgba(4,5,15,.7)}
 .mhead{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}
 .mbody{padding:20px;display:grid;gap:16px}
 .mfoot{display:flex;gap:12px;justify-content:space-between;padding:16px 20px 20px;flex-wrap:wrap}
+.xfotos{display:grid;gap:8px}.xfotos p{margin:0;color:var(--muted);font-size:var(--fs-sm)}
+#xf{display:flex;flex-wrap:wrap;gap:8px}#xf:empty{display:none}#xf span{position:relative}#xf img{width:64px;height:80px;border-radius:10px;object-fit:cover;display:block}
+#xf .ico{position:absolute;top:-8px;right:-8px;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;background:var(--ink-3)}
+#xadd{justify-self:start;cursor:pointer}
 .photo{display:grid;grid-template-columns:96px 1fr;gap:16px;align-items:center}
 .photo img,.photo .noimg{width:96px;height:120px;border-radius:12px;object-fit:cover;background:var(--ink-3)}
 .sizes{display:flex;gap:8px;flex-wrap:wrap}

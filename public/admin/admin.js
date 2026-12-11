@@ -391,13 +391,15 @@
     if (role !== "admin") return id && editStock(id);
     var isNew = !id;
     var p = isNew ? { id: "p" + Date.now().toString(36), brand: cat.brands[0] || "", categoria: "Integral", name: "", desc: "", price: 0, img: "", sizes: [], stock: {}, active: true } : Object.assign({}, find(id));
+    p.fotos = (p.fotos || []).slice();
     var st = p.stock || {};
     var cats = CATS.concat(cat.products.map(function (x) { return x.categoria; })).filter(function (c, i, a) { return c && a.indexOf(c) === i; });
     var dlg = document.getElementById("dlg");
     var opts = cat.brands.map(function (b) { return "<option" + (b === p.brand ? " selected" : "") + ">" + esc(b) + "</option>"; }).join("") + '<option value="__new">+ Nueva marca…</option>';
     dlg.innerHTML = '<form method="dialog" id="ef"><div class="mhead"><h3 style="font-size:var(--fs-lg)">' + (isNew ? "Nuevo producto" : "Editar producto") + '</h3><button class="ico" value="cancel" aria-label="Cerrar">' + I.x + '</button></div><div class="mbody">' +
       '<div class="photo">' + (p.img ? '<img id="pimg" src="' + thumb(p) + '" alt="">' : '<div class="noimg" id="pimg"></div>') +
-      '<label>Foto<input type="file" id="pfile" accept="image/*"><small id="pmsg">Se recorta y achica sola (formato vertical).</small></label></div>' +
+      '<label>Foto principal<input type="file" id="pfile" accept="image/*"><small id="pmsg">Se recorta y achica sola (formato vertical).</small></label></div>' +
+      '<div class="xfotos"><p>Más fotos (hasta 4)</p><div id="xf"></div><label class="btn btn--ghost" id="xadd">Agregar fotos<input type="file" id="xfile" accept="image/*" multiple hidden></label><small id="xmsg"></small></div>' +
       '<div class="two"><label>Marca<select name="brand">' + opts + '</select></label><label>Precio ($)<input type="text" name="price" inputmode="numeric" required data-money value="' + (p.price ? fmtN(p.price) : "") + '"></label></div>' +
       '<label id="nbw" hidden>Nombre de la nueva marca<input type="text" name="newbrand" maxlength="40"></label>' +
       '<label>Categoría<select name="categoria">' + cats.map(function (c) { return "<option" + (c === p.categoria ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select></label>" +
@@ -422,6 +424,20 @@
         var n = document.createElement("img"); n.id = "pimg"; n.src = thumb(p); n.alt = ""; el.replaceWith(n);
         msg.textContent = "Foto lista. Tocá Listo y después Guardar cambios.";
       }).catch(function (err) { msg.textContent = err.message || "No se pudo subir la foto."; });
+    });
+    function drawX() {
+      document.getElementById("xf").innerHTML = p.fotos.map(function (f, i) { return '<span><img src="/' + f + '-320.webp" alt="Foto ' + (i + 2) + '"><button type="button" class="ico" data-xdel="' + i + '" aria-label="Quitar foto ' + (i + 2) + '">' + I.x + "</button></span>"; }).join("");
+      document.getElementById("xadd").hidden = p.fotos.length >= 4;
+    }
+    drawX();
+    document.getElementById("xf").addEventListener("click", function (e) { var b = e.target.closest("[data-xdel]"); if (b) { p.fotos.splice(+b.getAttribute("data-xdel"), 1); drawX(); } });
+    document.getElementById("xfile").addEventListener("change", function (e) {
+      var files = Array.prototype.slice.call(e.target.files, 0, 4 - p.fotos.length), msg = document.getElementById("xmsg"); e.target.value = "";
+      if (!files.length) return;
+      msg.textContent = "Subiendo " + files.length + (files.length > 1 ? " fotos…" : " foto…");
+      files.reduce(function (pr, file) { return pr.then(function () { return upload(file).then(function (img) { p.fotos.push(img); drawX(); }); }); }, Promise.resolve())
+        .then(function () { msg.textContent = "Fotos listas. Tocá Listo y después Guardar cambios."; })
+        .catch(function (err) { msg.textContent = err.message || "No se pudo subir la foto."; });
     });
     document.getElementById("ok").addEventListener("click", function () {
       var err = document.getElementById("eerr");
