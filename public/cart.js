@@ -8,8 +8,8 @@
   var count = d.getElementById("cartCount"), openBtn = d.getElementById("cartOpen"), lastFocus = null;
   var title = d.getElementById("drawerTitle");
   // Mayorista: cuenta aceptada por el dueño (null = no entró). mayView: "login" | "registro" | "enviado".
-  var mayUser = null, mayView = "login", mayForm = { nombre: "", doc: "", telefono: "", password: "" };
-  fetch("/api/mayorista/sesion").then(function (r) { return r.json(); }).then(function (j) { if (j.ok) { mayUser = j; if (drawer.classList.contains("is-open")) render(); } }).catch(function () {});
+  var mayUser = null, mayMin = 0, mayView = "login", mayForm = { nombre: "", doc: "", telefono: "", password: "" };
+  fetch("/api/mayorista/sesion").then(function (r) { return r.json(); }).then(function (j) { mayMin = j.minimo || 0; if (j.ok) mayUser = j; if (drawer.classList.contains("is-open")) render(); }).catch(function () {});
 
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} }
@@ -46,7 +46,7 @@
     var pick = card.querySelector('.sz [aria-pressed="true"]'), talle = pick ? pick.textContent : "";
     var ex = cart.find(function (l) { return l.id === id && l.talle === talle; });
     if (ex) ex.qty = Math.min(10, ex.qty + 1);
-    else cart.push({ key: id + "-" + Date.now(), id: id, name: card.querySelector("h4").textContent, thumb: (card.querySelector(".prod__img img") || {}).getAttribute ? card.querySelector(".prod__img img").getAttribute("srcset").split(" ")[0] : "", price: price, may: +card.getAttribute("data-may") || 0, qty: 1, s: needsSize, sizes: needsSize ? sz.split(",") : [], talle: talle });
+    else cart.push({ key: id + "-" + Date.now(), id: id, name: card.querySelector("h4").textContent, thumb: (card.querySelector(".prod__img img") || {}).getAttribute ? card.querySelector(".prod__img img").getAttribute("srcset").split(" ")[0] : "", price: price, may: +card.getAttribute("data-pmay") || 0, qty: 1, s: needsSize, sizes: needsSize ? sz.split(",") : [], talle: talle });
     save(); badge();
     b.classList.add("is-added"); b.textContent = "Agregado";
     setTimeout(function () { b.classList.remove("is-added"); b.textContent = "Agregar"; }, 1400);
@@ -67,7 +67,7 @@
   }
   function mayPrice(l) {
     if (l.may) return l.may;
-    var c = d.querySelector('.prod[data-id="' + l.id + '"]'); return c ? +c.getAttribute("data-may") || 0 : 0;
+    var c = d.querySelector('.prod[data-id="' + l.id + '"]'); return c ? +c.getAttribute("data-pmay") || 0 : 0;
   }
   function linesHtml() {
     return cart.map(function (l, i) {
@@ -117,7 +117,7 @@
         foot.innerHTML = '<button class="btn btn--ghost pay" type="button" data-mv="login">Ya me aceptaron: entrar</button>'; return;
       }
       var reg = mayView === "registro";
-      body.innerHTML = maySwitch() + '<p class="maynote">Los precios mayoristas se ven en cada casco. Para comprar a ese precio necesitás una cuenta aprobada por el local.</p>' + tabs +
+      body.innerHTML = maySwitch() + '<p class="maynote">Los precios mayoristas se ven en cada casco. Para comprar a ese precio necesitás una cuenta aprobada por el local' + (mayMin ? ", y la compra mínima es de <b>" + mayMin + " cascos</b> por pedido." : ".") + "</p>" + tabs +
         '<form class="form" id="mayForm" novalidate>' + (reg ? field("Nombre y apellido o comercio", "nombre", 'autocomplete="name" maxlength="120"') : "") +
         field("DNI o CUIT", "doc", 'inputmode="numeric" autocomplete="username" maxlength="13" placeholder="Sin puntos ni guiones"') +
         (reg ? field("Teléfono / WhatsApp", "telefono", 'type="tel" inputmode="tel" autocomplete="tel" placeholder="385 ..."') : "") +

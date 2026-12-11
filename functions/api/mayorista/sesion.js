@@ -5,8 +5,10 @@ import { getMayorista, mayCheck, makeMayCookie, clearMayCookie, tooManyAttempts 
 const minimo = async (env) => Number((await env.DB.prepare("SELECT valor FROM web_config WHERE clave = 'may_minimo'").first())?.valor || 6);
 
 export async function onRequestGet({ request, env }) {
+  if (!env.DB) return json({ ok: false });
   const m = await getMayorista(request, env);
-  return json(m ? { ok: true, nombre: m.nombre, minimo: await minimo(env) } : { ok: false });
+  // La compra mínima no es secreta: se muestra antes de registrarse.
+  return json(m ? { ok: true, nombre: m.nombre, minimo: await minimo(env) } : { ok: false, minimo: await minimo(env) });
 }
 
 export async function onRequestPost({ request, env }) {
