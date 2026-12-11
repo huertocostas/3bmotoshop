@@ -2,7 +2,7 @@
 (function () {
   var TALLES = ["XS", "S", "M", "L", "XL", "XXL"], UNICO = "Único", CATS = ["Integral", "Modular", "Cross", "Accesorios"];
   var app = document.getElementById("app");
-  var sys = null, cat = null, version = 0, dirty = false, query = "", saving = false, tab = "cat", report = null, mays = null;
+  var sys = null, cat = null, version = 0, dirty = false, query = "", saving = false, tab = "cat", report = null, mays = null, stats = null, statsDias = 30;
   // "admin": todo. "local" (dueño del local): solo disponibilidad, precio y stock; el servidor ignora el resto.
   var role = "admin", me = "", users = null, mlog = null, mlogUser = "", mlogBusy = false;
   var SV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
@@ -66,6 +66,7 @@
     return '<header class="top"><div class="wrap"><img src="/img/logo-88.webp" alt="3B Moto Shop" width="151" height="34">' +
       '<nav class="tabs" aria-label="Secciones"><button type="button" data-tab="cat"' + (tab === "cat" ? ' aria-current="page"' : "") + '>Catálogo</button>' +
       '<button type="button" data-tab="ventas"' + (tab === "ventas" ? ' aria-current="page"' : "") + ">Ventas</button>" +
+      '<button type="button" data-tab="stats"' + (tab === "stats" ? ' aria-current="page"' : "") + ">Estadísticas</button>" +
       '<button type="button" data-tab="mays"' + (tab === "mays" ? ' aria-current="page"' : "") + ">Mayoristas</button>" +
       (role === "admin" ? '<button type="button" data-tab="users"' + (tab === "users" ? ' aria-current="page"' : "") + ">Usuarios</button>" : "") + "</nav><span class=\"sp\"></span>" +
       (tab === "cat" ? '<span id="status" class="status"></span><button class="btn" id="save" type="button">Guardar cambios</button>' : "") + "</div></header>";
@@ -76,6 +77,7 @@
     if (tab === "ventas") return renderVentas();
     if (tab === "users") return renderUsers();
     if (tab === "mays") return renderMays();
+    if (tab === "stats") return renderStats();
     var q = query.trim().toLowerCase(), full = role === "admin";
     var html = header() + '<main class="wrap">' +
       '<div class="bar"><input type="search" id="q" placeholder="Buscar producto…" value="' + esc(query) + '" aria-label="Buscar producto">' +
@@ -111,6 +113,84 @@
     html += '<div style="height:60px"></div></main><dialog id="dlg"></dialog>';
     app.innerHTML = html;
     status();
+  }
+
+  // ---------- Venta en el local ----------
+  var PAGO = { efectivo: "Efectivo", transferencia: "Transferencia", tarjeta: "Tarjeta", mercadopago: "Mercado Pago" };
+  function ventaLocal() {
+    var dlg = document.getElementById("dlg");
+    var opts = cat.brands.map(function (b) {
+      return '<optgroup label="' + esc(b) + '">' + cat.products.filter(function (p) { return p.brand === b; }).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + "</option>"; }).join("") + "</optgroup>";
+    }).join("");
+    dlg.innerHTML = '<form method="dialog" id="vf"><div class="mhead"><h3 style="font-size:var(--fs-lg)">Venta en el local</h3><button class="ico" value="cancel" aria-label="Cerrar">' + I.x + '</button></div><div class="mbody">' +
+      '<p class="help" style="margin:0">Cargá lo que vendiste en el local: cuenta en las estadísticas y descuenta el stock.</p>' +
+      '<label>Producto<select name="id" required><option value="">Elegí el producto</option>' + opts + "</select></label>" +
+      '<div class="two"><label id="vtw">Talle<select name="talle"></select></label><label>Cantidad<input type="number" name="qty" min="1" max="99" value="1" inputmode="numeric"></label></div>' +
+      '<label class="check"><input type="checkbox" name="may"> Venta mayorista</label>' +
+      '<div class="two"><label>Precio por unidad ($)<input type="text" name="precio" inputmode="numeric" data-money></label><label>Pago<select name="pago">' +
+      Object.keys(PAGO).map(function (k) { return '<option value="' + k + '">' + PAGO[k] + "</option>"; }).join("") + "</select></label></div>" +
+      '<p class="err" id="verr" role="alert"></p></div><div class="mfoot"><span></span><span style="display:flex;gap:12px"><button class="btn btn--ghost" value="cancel">Cancelar</button><button class="btn" type="button" id="vok">Registrar venta</button></span></div></form>';
+    var f = document.getElementById("vf");
+    function sync() {
+      var p = find(f.id.value), st = p ? p.stock || {} : {};
+      document.getElementById("vtw").hidden = !p || p.sizes === null;
+      f.talle.innerHTML = TALLES.map(function (t) { return '<option value="' + t + '">' + t + " (stock " + (st[t] || 0) + ")</option>"; }).join("");
+      var conStock = TALLES.filter(function (t) { return st[t] > 0; })[0]; if (conStock) f.talle.value = conStock;
+      var pr = p ? (f.may.checked && p.may ? p.may : p.price) : 0;
+      f.precio.value = pr ? fmtN(pr) : "";
+    }
+    f.id.addEventListener("change", sync); f.may.addEventListener("change", sync); sync();
+    document.getElementById("vok").addEventListener("click", function () {
+      var err = document.getElementById("verr"), b = this;
+      if (!f.id.value) return (err.textContent = "Elegí el producto.");
+      b.disabled = true; err.textContent = "";
+      api("/api/admin/venta-local", { method: "POST", json: { id: f.id.value, talle: f.talle.value, qty: +f.qty.value, precio: digits(f.precio.value), pago: f.pago.value, mayorista: f.may.checked } }).then(function (r) {
+        if (!r.ok) { b.disabled = false; return (err.textContent = r.error || "No se pudo registrar."); }
+        dlg.close(); toast("Venta " + r.id + " registrada ✓ Stock descontado."); report = null; stats = null; render(); if (!dirty) load();
+      });
+    });
+    dlg.showModal();
+  }
+
+  // ---------- Estadísticas ----------
+  function barras(rows, label, fmt) {
+    if (!rows.length) return '<p class="meta">Sin datos en este período.</p>';
+    var max = Math.max.apply(null, rows.map(function (r) { return r.u; }).concat(1));
+    return '<div class="tbl dias rank">' + rows.map(function (r) {
+      return "<div><span>" + esc(label(r)) + '</span><i style="width:' + Math.round(r.u / max * 100) + '%"></i><b>' + r.u + ' u.</b><small class="meta">' + money(r.plata) + "</small></div>";
+    }).join("") + "</div>";
+  }
+  var CANAL = { "web|0": "Web minorista", "web|1": "Web mayorista", "local|0": "Local minorista", "local|1": "Local mayorista" };
+  function renderStats() {
+    var html = header() + '<main class="wrap">';
+    if (!stats) {
+      app.innerHTML = html + '<p class="empty">Cargando estadísticas…</p></main><dialog id="dlg"></dialog>';
+      api("/api/admin/estadisticas?dias=" + statsDias).then(function (r) {
+        if (r._status === 401) return showLogin();
+        stats = r.total ? r : { error: r.error || "No se pudieron cargar las estadísticas." }; if (tab === "stats") render();
+      });
+      return;
+    }
+    if (stats.error) { app.innerHTML = html + '<p class="empty">' + esc(stats.error) + "</p></main>"; return; }
+    var t = stats.total || {};
+    html += '<div class="bar"><div class="chips">' + [[30, "Últimos 30 días"], [90, "Últimos 3 meses"], [0, "Todo"]].map(function (x) {
+      return '<button type="button" class="chip" data-sdias="' + x[0] + '" aria-pressed="' + (statsDias === x[0]) + '">' + x[1] + "</button>"; }).join("") +
+      '</div><span class="sp"></span><button class="btn btn--ghost" type="button" id="vlocal">' + I.plus + "Registrar venta en el local</button></div>" +
+      '<p class="help">Cuentan las ventas pagadas de la web y las que cargás como venta en el local. Lo vendido en el local sin cargar no aparece.</p>' +
+      '<div class="stats"><div><span>Ventas</span><b>' + (t.ventas || 0) + '</b></div><div><span>Unidades</span><b>' + (t.u || 0) + '</b></div><div><span>Facturado</span><b>' + money(t.plata || 0) + "</b></div>" +
+      '<div><span>Promedio por venta</span><b>' + money(t.ventas ? t.plata / t.ventas : 0) + "</b></div></div>";
+    html += '<section class="group"><div class="group__head"><h2>Más vendidos<small>por unidades</small></h2></div>' + barras(stats.top, function (r) { return r.nombre; }) + "</section>";
+    html += '<div class="cols"><section class="group"><div class="group__head"><h2>Por marca</h2></div>' + barras(stats.marcas, function (r) { return r.nombre; }) + "</section>" +
+      '<section class="group"><div class="group__head"><h2>Por talle</h2></div>' + barras(stats.talles, function (r) { return r.nombre === UNICO ? "Sin talle" : r.nombre; }) + "</section>" +
+      '<section class="group"><div class="group__head"><h2>Por tipo</h2></div>' + barras(stats.tipos, function (r) { return r.nombre === "Modular" ? "Rebatible" : r.nombre; }) + "</section>" +
+      '<section class="group"><div class="group__head"><h2>Dónde se vende</h2></div>' + barras(stats.canales, function (r) { return CANAL[r.nombre] || r.nombre; }) + "</section></div>";
+    html += '<section class="group"><div class="group__head"><h2>Más mirados<small>fichas abiertas en la página · y cuántos se vendieron</small></h2></div>' +
+      (stats.mirados.length ? '<div class="tbl">' + stats.mirados.map(function (m) { return "<div><span>" + esc(m.nombre) + '</span><span class="meta">' + m.vendidos + " vendidos</span><b>" + m.vistas + "</b></div>"; }).join("") + "</div>"
+        : '<p class="meta">Todavía no hay datos. Se empiezan a contar desde que se publica esta versión.</p>') + "</section>";
+    html += '<section class="group"><div class="group__head"><h2>Más encargados<small>"Encargalo" en productos sin stock</small></h2></div>' +
+      (stats.encargados.length ? '<div class="tbl">' + stats.encargados.map(function (m) { return "<div><span>" + esc(m.nombre) + '</span><span class="meta">' + (m.stock ? "hoy con stock" : "sin stock") + "</span><b>" + m.encargos + "</b></div>"; }).join("") + "</div>"
+        : '<p class="meta">Nadie pidió un producto sin stock en este período.</p>') + "</section>";
+    app.innerHTML = html + '<div style="height:60px"></div></main><dialog id="dlg"></dialog>';
   }
 
   // ---------- Mayoristas ----------
@@ -220,11 +300,13 @@
   });
   app.addEventListener("click", function (e) {
     var t = e.target.closest("button, a"); if (!t) return;
-    if (t.dataset.tab) { if (t.dataset.tab !== tab) { tab = t.dataset.tab; if (tab === "ventas") report = null; if (tab === "mays") mays = null; if (tab === "users") { users = null; mlog = null; } render(); } return; }
+    if (t.dataset.tab) { if (t.dataset.tab !== tab) { tab = t.dataset.tab; if (tab === "ventas") report = null; if (tab === "mays") mays = null; if (tab === "stats") stats = null; if (tab === "users") { users = null; mlog = null; } render(); } return; }
     if (t.dataset.undo) return undoMove(t.dataset.undo, t);
     if (t.id === "dolarOk") return saveDolar();
     if (t.dataset.macc) return mayAccion(t);
     if (t.id === "minOk") return saveMinimo();
+    if (t.dataset.sdias) { statsDias = +t.dataset.sdias; stats = null; return render(); }
+    if (t.id === "vlocal") return ventaLocal();
     if (t.id === "mmore") return loadLog(true);
     if (t.dataset.upw) return userPassword(t.dataset.upw);
     if (t.dataset.udel) return userDelete(t.dataset.udel, t);
@@ -265,6 +347,7 @@
       return;
     }
     if (report.error) { app.innerHTML = html + '<p class="empty">' + esc(report.error) + "</p></main>"; return; }
+    html += '<div class="bar"><button class="btn" type="button" id="vlocal">' + I.plus + 'Registrar venta en el local</button></div>';
     html += '<p class="help">Los pagos con Mercado Pago se marcan solos. Las reservas en efectivo marcalas como pagadas cuando las cobres: ahí se descuenta el stock. Cancelar una venta pagada devuelve el stock.</p>';
     var vi = report.visitas;
     if (vi) {
@@ -296,7 +379,7 @@
       var acts = (v.estado !== "pagada" ? '<button class="btn" type="button" data-venta="' + v.id_venta + '" data-estado="pagada">Marcar pagada</button>' : "") +
         (v.estado !== "cancelada" ? '<button class="btn btn--ghost" type="button" data-venta="' + v.id_venta + '" data-estado="cancelada">Cancelar</button>' : "");
       html += '<div class="venta"><div class="vh"><b>' + esc(v.codigo) + '</b><span class="badge ' + v.estado + '">' + ESTADO[v.estado] + '</span><span class="meta">' + fecha(v.fecha_venta) + " · " +
-        (v.mayorista ? "Mayorista · " + (v.pago === "transferencia" ? "Transferencia" : "Efectivo") : v.metodo === "efectivo" ? "Efectivo" : "Mercado Pago") + " · " + (v.entrega === "envio" ? "Envío" : "Retiro") + '</span><b class="tot">' + money(v.total) + "</b></div>" +
+        (v.canal === "local" ? "En el local" + (v.mayorista ? " · Mayorista" : "") + " · " + (PAGO[v.pago] || "Efectivo") : (v.mayorista ? "Mayorista · " + (v.pago === "transferencia" ? "Transferencia" : "Efectivo") : v.metodo === "efectivo" ? "Efectivo" : "Mercado Pago") + " · " + (v.entrega === "envio" ? "Envío" : "Retiro")) + '</span><b class="tot">' + money(v.total) + "</b></div>" +
         '<div class="vb"><div>' + items + '</div><div class="meta">' + esc(v.cliente) + (/^\d/.test(v.dni) ? " · DNI " + esc(v.dni) : "") + (v.telefono ? ' · <a href="https://wa.me/' + esc(String(v.telefono).replace(/\D/g, "")) + '" target="_blank" rel="noopener">' + esc(v.telefono) + "</a>" : "") + (v.pago_mp ? " · Pago MP #" + esc(v.pago_mp) : "") + "</div></div>" +
         '<div class="va">' + acts + "</div></div>";
     });

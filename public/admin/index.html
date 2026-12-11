@@ -138,6 +138,10 @@ input[type=file]{max-width:100%;font-size:var(--fs-sm)}
 .stats span{color:var(--muted);font-size:var(--fs-sm)}
 .stats b{font-size:24px;font-weight:500;font-variant-numeric:tabular-nums}
 .tbl.dias>div{grid-template-columns:96px 1fr 48px}
+.tbl.rank>div{grid-template-columns:minmax(0,1.4fr) 1fr 56px 96px;font-size:var(--fs-sm)}.tbl.rank span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tbl.rank small{text-align:right;font-variant-numeric:tabular-nums}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}@media (max-width:760px){.cols{grid-template-columns:1fr}}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font:500 var(--fs-sm) var(--body);cursor:pointer}.chip[aria-pressed="true"]{background:var(--text,#fff);color:var(--ink,#000)}
+.bar .sp{flex:1}
 .tbl.dias i{display:block;height:6px;border-radius:3px;background:var(--muted);opacity:.5;min-width:2px}
 @media (max-width:640px){.tabs{margin-left:0}.top img{display:none}}
 /* Celular: "Guardar cambios" fijo abajo para que el encabezado entre en la pantalla */

@@ -274,6 +274,19 @@
     badge(); open(true);
   } else badge();
 
+  // Estadísticas del dueño: una ficha abierta o un "Encargalo" por producto y por visita. No se manda nada de quién es.
+  function ping(id, tipo) {
+    var k = "3b-i-" + tipo + "-" + id;
+    try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch (e) {}
+    var data = JSON.stringify({ id: id, tipo: tipo });
+    try { if (navigator.sendBeacon && navigator.sendBeacon("/api/interes", new Blob([data], { type: "application/json" }))) return; } catch (e) {}
+    fetch("/api/interes", { method: "POST", headers: { "content-type": "application/json" }, body: data, keepalive: true }).catch(function () {});
+  }
+  d.addEventListener("click", function (ev) {
+    var e = ev.target.closest(".pedir, [data-encargo]"); if (!e) return;
+    var c = e.closest(".prod") || fichaCard; if (c) ping(c.getAttribute("data-id"), "encargo");
+  });
+
   // Página de producto: tocar la foto o el nombre abre la galería de fotos con precio, talles, descripción y "Agregar al carrito".
   var sheet = d.createElement("dialog"); sheet.className = "ficha"; d.body.appendChild(sheet);
   var fichaCard = null;
@@ -299,7 +312,7 @@
       '<span class="price">' + esc(card.querySelector(".price").textContent) + "</span>" +
       (card.querySelector(".price-may") ? '<span class="price-may">' + esc(card.querySelector(".price-may").textContent) + " · comprando con cuenta mayorista</span>" : "") +
       (sz ? '<div class="ficha__sz"><p>Talles</p>' + sz.outerHTML + '<p class="ficha__cm" aria-live="polite">' + cmText((sz.querySelector('[aria-pressed="true"]') || {}).textContent) + "</p></div>" : "") +
-      (off ? '<p class="off-tag">No disponible por ahora. Escribinos y te avisamos cuando entre o si lo podemos conseguir.</p><div class="ficha__foot"><a class="btn" href="' + esc(card.querySelector(".pedir").href) + '" target="_blank" rel="noopener">Encargalo por WhatsApp</a></div>' :
+      (off ? '<p class="off-tag">No disponible por ahora. Escribinos y te avisamos cuando entre o si lo podemos conseguir.</p><div class="ficha__foot"><a class="btn" data-encargo href="' + esc(card.querySelector(".pedir").href) + '" target="_blank" rel="noopener">Encargalo por WhatsApp</a></div>' :
       '<div class="ficha__foot"><button class="btn" type="button" data-fadd>Agregar al carrito</button>' +
       (ask ? '<a class="btn btn--ghost" href="' + esc(ask.href) + '" target="_blank" rel="noopener">Consultar por WhatsApp</a>' : "") + "</div>") +
       (desc ? '<div class="ficha__desc"><h4>Descripción</h4><p>' + esc(desc.textContent) + "</p></div>" : "") + "</div>";
@@ -309,6 +322,7 @@
       sheet.querySelectorAll("[data-th]").forEach(function (b) { b.toggleAttribute("aria-current", +b.getAttribute("data-th") === i); });
     }, { passive: true });
     if (!sheet.open) sheet.showModal();
+    ping(id, "vista");
     sheet.scrollTop = 0;
     // El botón Atrás del celular cierra la página del producto, y el enlace con #p-<id> se puede compartir
     var path = "/p/" + name.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + id;
