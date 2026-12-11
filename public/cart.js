@@ -260,7 +260,7 @@
       '<div class="ficha__body">' + (brand ? '<p class="kicker">' + esc(brand.querySelector("h3").textContent) + "</p>" : "") + "<h3>" + esc(name) + "</h3>" +
       '<span class="price">' + esc(card.querySelector(".price").textContent) + "</span>" +
       (sz ? '<div class="ficha__sz"><p>Talles</p>' + sz.outerHTML + '<p class="ficha__cm" aria-live="polite">' + cmText((sz.querySelector('[aria-pressed="true"]') || {}).textContent) + "</p></div>" : "") +
-      (off ? '<p class="off-tag">No disponible por ahora. Escribinos y te avisamos cuando entre o si lo podemos conseguir.</p><div class="ficha__foot"><a class="btn" href="' + esc(card.querySelector(".pedir").href) + '" target="_blank" rel="noopener">Pedilo por WhatsApp</a></div>' :
+      (off ? '<p class="off-tag">No disponible por ahora. Escribinos y te avisamos cuando entre o si lo podemos conseguir.</p><div class="ficha__foot"><a class="btn" href="' + esc(card.querySelector(".pedir").href) + '" target="_blank" rel="noopener">Encargalo por WhatsApp</a></div>' :
       '<div class="ficha__foot"><button class="btn" type="button" data-fadd>Agregar al carrito</button>' +
       (ask ? '<a class="btn btn--ghost" href="' + esc(ask.href) + '" target="_blank" rel="noopener">Consultar por WhatsApp</a>' : "") + "</div>") +
       (desc ? '<div class="ficha__desc"><h4>Descripción</h4><p>' + esc(desc.textContent) + "</p></div>" : "") + "</div>";
