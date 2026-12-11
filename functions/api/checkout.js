@@ -1,6 +1,7 @@
 // POST /api/checkout — crea el pago en Mercado Pago o registra una reserva para pagar en efectivo.
 // Con la base D1, cada pedido queda como venta 'pendiente' (clientes / ventas / detalle_ventas).
-import { priceOrder, orderId, nextOpening, notifyAdmin, summary, money, json, SHOP } from "../../lib/shop.js";
+import { getMayorista } from "../../lib/auth.js";
+import { priceMayOrder, priceOrder, orderId, nextOpening, notifyAdmin, summary, money, json, SHOP } from "../../lib/shop.js";
 import { getCatalog } from "../../lib/catalog-store.js";
 import { dbCreateSale, dbSetSaleState, saleCode } from "../../lib/db.js";
 import { getSuspended, PAUSA_MSG } from "../../lib/suspend.js";
@@ -11,6 +12,8 @@ export async function onRequestPost({ request, env, waitUntil }) {
   try { body = await request.json(); } catch { return json({ error: "Pedido inválido." }, 400); }
   if (body.website) return json({ error: "Pedido inválido." }, 400); // campo trampa anti-bots
   if (body.accept !== true) return json({ error: "Aceptá los términos y la política de privacidad para seguir." }, 400);
+
+  if (body.mayorista === true) return mayorista({ request, env, waitUntil, body });
 
   let order;
   try { order = priceOrder(body, await getCatalog(env)); } catch (e) { return json({ error: e.message }, 400); }
@@ -64,4 +67,25 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
   const url = env.MP_ACCESS_TOKEN.startsWith("TEST-") ? data.sandbox_init_point : data.init_point;
   return json({ ok: true, method: "mp", id, url });
+}
+
+// Pedido mayorista: solo clientes aceptados, a precio mayorista, desde la compra mínima, pago en efectivo o transferencia.
+// Queda como venta 'pendiente' (mayorista = 1) y el dueño la confirma desde el panel cuando cobra.
+async function mayorista({ request, env, waitUntil, body }) {
+  const cuenta = await getMayorista(request, env);
+  if (!cuenta) return json({ error: "Entrá con tu cuenta mayorista para comprar a precio mayorista." }, 401);
+  let order;
+  try { order = priceMayOrder(body, await getCatalog(env), cuenta); } catch (e) { return json({ error: e.message }, 400); }
+  const pago = body.method === "transferencia" ? "transferencia" : "efectivo";
+  let ventaId;
+  try { ventaId = await dbCreateSale(env.DB, order, "efectivo", { mayorista: true, pago }); }
+  catch (e) { console.error("venta mayorista", e); return json({ error: "No se pudo registrar el pedido. Escribinos por WhatsApp mayorista." }, 500); }
+  const id = saleCode(ventaId);
+  const pagoTxt = pago === "transferencia" ? "Transferencia" : "Efectivo";
+  waitUntil(notifyAdmin(env, `📦 *Pedido mayorista* ${id}
+${summary(order)}
+Pago: ${pagoTxt}`));
+  return json({ ok: true, method: "mayorista", id, total: money(order.total), pago: pagoTxt, whatsapp: SHOP.whatsappMayorista,
+    whatsappText: `Hola! Hice el pedido mayorista ${id} en la web (pago: ${pagoTxt.toLowerCase()}).
+${summary(order)}` });
 }

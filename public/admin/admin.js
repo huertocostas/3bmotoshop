@@ -2,7 +2,7 @@
 (function () {
   var TALLES = ["XS", "S", "M", "L", "XL", "XXL"], UNICO = "Único", CATS = ["Integral", "Modular", "Cross", "Accesorios"];
   var app = document.getElementById("app");
-  var sys = null, cat = null, version = 0, dirty = false, query = "", saving = false, tab = "cat", report = null;
+  var sys = null, cat = null, version = 0, dirty = false, query = "", saving = false, tab = "cat", report = null, mays = null;
   // "admin": todo. "local" (dueño del local): solo disponibilidad, precio y stock; el servidor ignora el resto.
   var role = "admin", me = "", users = null, mlog = null, mlogUser = "", mlogBusy = false;
   var SV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
@@ -66,6 +66,7 @@
     return '<header class="top"><div class="wrap"><img src="/img/logo-88.webp" alt="3B Moto Shop" width="151" height="34">' +
       '<nav class="tabs" aria-label="Secciones"><button type="button" data-tab="cat"' + (tab === "cat" ? ' aria-current="page"' : "") + '>Catálogo</button>' +
       '<button type="button" data-tab="ventas"' + (tab === "ventas" ? ' aria-current="page"' : "") + ">Ventas</button>" +
+      '<button type="button" data-tab="mays"' + (tab === "mays" ? ' aria-current="page"' : "") + ">Mayoristas</button>" +
       (role === "admin" ? '<button type="button" data-tab="users"' + (tab === "users" ? ' aria-current="page"' : "") + ">Usuarios</button>" : "") + "</nav><span class=\"sp\"></span>" +
       (tab === "cat" ? '<span id="status" class="status"></span><button class="btn" id="save" type="button">Guardar cambios</button>' : "") + "</div></header>";
   }
@@ -74,6 +75,7 @@
   function render() {
     if (tab === "ventas") return renderVentas();
     if (tab === "users") return renderUsers();
+    if (tab === "mays") return renderMays();
     var q = query.trim().toLowerCase(), full = role === "admin";
     var html = header() + '<main class="wrap">' +
       '<div class="bar"><input type="search" id="q" placeholder="Buscar producto…" value="' + esc(query) + '" aria-label="Buscar producto">' +
@@ -98,6 +100,8 @@
           '<div class="info"><div class="nm">' + esc(p.name) + '</div><div class="meta">' + esc(sizes) + "</div></div>" +
           (cat.dolar ? '<label class="price usd"><span>US$</span><input type="text" inputmode="decimal" value="' + fmtU(p.usd) + '" data-usd="' + esc(p.id) + '" aria-label="Precio en dólares de ' + esc(p.name) + '"><small data-ars="' + esc(p.id) + '">' + money(p.price) + "</small></label>"
             : '<label class="price"><span>$</span><input type="text" inputmode="numeric" value="' + fmtN(p.price) + '" data-price="' + esc(p.id) + '" aria-label="Precio de ' + esc(p.name) + '"></label>') +
+          (cat.dolar ? '<label class="price usd may"><span>May. US$</span><input type="text" inputmode="decimal" value="' + fmtU(p.mayUsd) + '" data-mayusd="' + esc(p.id) + '" aria-label="Precio mayorista en dólares de ' + esc(p.name) + '"><small data-mayars="' + esc(p.id) + '">' + (p.may ? money(p.may) : "sin precio mayorista") + "</small></label>"
+            : '<label class="price may"><span>May. $</span><input type="text" inputmode="numeric" value="' + (p.may ? fmtN(p.may) : "") + '" data-may="' + esc(p.id) + '" aria-label="Precio mayorista de ' + esc(p.name) + '"></label>') +
           '<label class="sw" title="Disponible en la página"><input type="checkbox" data-act="' + esc(p.id) + '"' + (p.active !== false ? " checked" : "") + ' aria-label="Disponible: ' + esc(p.name) + '"><span></span></label>' +
           '<button class="ico edit" data-ed="' + esc(p.id) + '" aria-label="Editar ' + esc(p.name) + '">' + I.edit + '</button></div>';
       });
@@ -109,11 +113,61 @@
     status();
   }
 
+  // ---------- Mayoristas ----------
+  function renderMays() {
+    var html = header() + '<main class="wrap">';
+    if (!mays) {
+      app.innerHTML = html + '<p class="empty">Cargando mayoristas…</p></main>';
+      api("/api/admin/mayoristas").then(function (r) {
+        if (r._status === 401) return showLogin();
+        mays = r.mayoristas ? r : { error: r.error || "No se pudieron cargar los mayoristas." }; if (tab === "mays") render();
+      });
+      return;
+    }
+    if (mays.error) { app.innerHTML = html + '<p class="empty">' + esc(mays.error) + "</p></main>"; return; }
+    html += '<p class="help">Los clientes se registran desde la página como mayoristas. Hasta que no los aceptes acá, ven los precios mayoristas pero no pueden comprar a ese precio. ' +
+      "Los pedidos mayoristas llegan a la pestaña Ventas para pagar en efectivo o por transferencia.</p>" +
+      '<div class="dolar"><label>Compra mínima mayorista<span class="dolar__in"><input type="number" id="minIn" min="1" max="500" step="1" inputmode="numeric" value="' + mays.minimo + '" style="padding-left:12px"></span></label>' +
+      '<span class="cascos">cascos por pedido</span><button class="btn" type="button" id="minOk">Guardar mínimo</button></div>';
+    var grupos = [["pendiente", "Solicitudes pendientes", "No hay solicitudes nuevas."], ["aceptado", "Aceptados", "Todavía no aceptaste a ningún mayorista."], ["rechazado", "Rechazados o dados de baja", ""]];
+    grupos.forEach(function (g) {
+      var xs = mays.mayoristas.filter(function (m) { return m.estado === g[0]; });
+      if (!xs.length && !g[2]) return;
+      html += '<section class="group"><div class="group__head"><h2>' + g[1] + "<small>" + xs.length + "</small></h2></div>" + (xs.length ? "" : '<p class="meta">' + g[2] + "</p>");
+      xs.forEach(function (m) {
+        var tel = String(m.telefono).replace(/\D/g, ""), wa = "https://wa.me/" + (tel.indexOf("54") === 0 ? tel : "54" + tel);
+        var btns = m.estado === "pendiente" ? '<button class="btn" data-macc="aceptar" data-id="' + m.id + '">Aceptar</button><button class="btn btn--ghost" data-macc="rechazar" data-id="' + m.id + '">Rechazar</button>'
+          : m.estado === "aceptado" ? '<button class="btn btn--ghost" data-macc="clave" data-id="' + m.id + '">Borrar contraseña</button><button class="btn btn--ghost" data-macc="baja" data-id="' + m.id + '">Dar de baja</button>'
+          : '<button class="btn btn--ghost" data-macc="aceptar" data-id="' + m.id + '">Aceptar igual</button>';
+        html += '<div class="mrow"><div class="info"><div class="nm">' + esc(m.nombre) + '</div><div class="meta">' + (String(m.doc).length === 11 ? "CUIT " : "DNI ") + esc(m.doc) +
+          ' · <a href="' + wa + '" target="_blank" rel="noopener" style="color:var(--cyan)">' + esc(m.telefono) + "</a> · " + esc(String(m.fecha).slice(0, 10).split("-").reverse().join("/")) +
+          (m.sinClave ? " · sin contraseña: tiene que registrarse de nuevo con su documento" : "") + '</div></div><div class="macts">' + btns + "</div></div>";
+      });
+      html += "</section>";
+    });
+    app.innerHTML = html + '<div style="height:60px"></div></main>';
+  }
+  var MCONF = { rechazar: "¿Rechazar esta solicitud?", baja: "¿Dar de baja a este mayorista? Ya no va a poder comprar a precio mayorista.", clave: "¿Borrar su contraseña? Para volver a entrar va a tener que registrarse de nuevo con su documento y elegir otra (sigue aceptado)." };
+  function mayAccion(b) {
+    var acc = b.dataset.macc; if (MCONF[acc] && !confirm(MCONF[acc])) return;
+    b.disabled = true;
+    api("/api/admin/mayoristas", { method: "POST", json: { id: +b.dataset.id, accion: acc } }).then(function (r) {
+      if (!r.ok) { b.disabled = false; return alert(r.error || "No se pudo."); }
+      toast(acc === "aceptar" ? "Aceptado ✓ Avisale por WhatsApp que ya puede comprar." : "Listo ✓"); mays = null; render();
+    });
+  }
+  function saveMinimo() {
+    var n = +document.getElementById("minIn").value;
+    api("/api/admin/mayoristas", { method: "PUT", json: { minimo: n } }).then(function (r) {
+      if (!r.ok) return alert(r.error || "No se pudo guardar.");
+      mays.minimo = r.minimo; toast("Compra mínima: " + r.minimo + " cascos ✓");
+    });
+  }
+
   // ---------- Dólar del día ----------
   // Con dólar cargado, cada producto se carga en dólares y el precio en pesos lo calcula el servidor (redondeado a la centena).
   function hoyAR() { return new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Cordoba" }); }
   function pesos(usd, dolar) { return Math.round((usd * dolar) / 100) * 100; }
-  function money(n) { return "$ " + fmtN(Math.round(n || 0)); }
   function fmtU(n) { return n ? Number(n).toLocaleString("es-AR", { maximumFractionDigits: 2 }) : ""; }
   // "241,50" o "241.5" = 241,5; "1.200" o "1.200,50" = mil doscientos
   function usdNum(v) {
@@ -156,6 +210,8 @@
     var t = e.target;
     if (t.id === "q") { query = t.value; var pos = t.selectionStart; render(); var n = document.getElementById("q"); n.focus(); n.setSelectionRange(pos, pos); return; }
     if (t.dataset.price) { liveFmt(t); var p = find(t.dataset.price); p.price = digits(t.value); markDirty(); }
+    if (t.dataset.may) { liveFmt(t); var pm = find(t.dataset.may); pm.may = digits(t.value) || null; markDirty(); }
+    if (t.dataset.mayusd) { var mu = find(t.dataset.mayusd); mu.mayUsd = usdNum(t.value) || null; mu.may = mu.mayUsd ? pesos(mu.mayUsd, cat.dolar) : null; app.querySelector('[data-mayars="' + t.dataset.mayusd + '"]').textContent = mu.may ? money(mu.may) : "sin precio mayorista"; markDirty(); }
     if (t.dataset.usd) { var u = find(t.dataset.usd); u.usd = usdNum(t.value) || null; if (u.usd) u.price = pesos(u.usd, cat.dolar); app.querySelector('[data-ars="' + t.dataset.usd + '"]').textContent = money(u.price); markDirty(); }
   });
   app.addEventListener("change", function (e) {
@@ -164,9 +220,11 @@
   });
   app.addEventListener("click", function (e) {
     var t = e.target.closest("button, a"); if (!t) return;
-    if (t.dataset.tab) { if (t.dataset.tab !== tab) { tab = t.dataset.tab; if (tab === "ventas") report = null; if (tab === "users") { users = null; mlog = null; } render(); } return; }
+    if (t.dataset.tab) { if (t.dataset.tab !== tab) { tab = t.dataset.tab; if (tab === "ventas") report = null; if (tab === "mays") mays = null; if (tab === "users") { users = null; mlog = null; } render(); } return; }
     if (t.dataset.undo) return undoMove(t.dataset.undo, t);
     if (t.id === "dolarOk") return saveDolar();
+    if (t.dataset.macc) return mayAccion(t);
+    if (t.id === "minOk") return saveMinimo();
     if (t.id === "mmore") return loadLog(true);
     if (t.dataset.upw) return userPassword(t.dataset.upw);
     if (t.dataset.udel) return userDelete(t.dataset.udel, t);
@@ -238,7 +296,7 @@
       var acts = (v.estado !== "pagada" ? '<button class="btn" type="button" data-venta="' + v.id_venta + '" data-estado="pagada">Marcar pagada</button>' : "") +
         (v.estado !== "cancelada" ? '<button class="btn btn--ghost" type="button" data-venta="' + v.id_venta + '" data-estado="cancelada">Cancelar</button>' : "");
       html += '<div class="venta"><div class="vh"><b>' + esc(v.codigo) + '</b><span class="badge ' + v.estado + '">' + ESTADO[v.estado] + '</span><span class="meta">' + fecha(v.fecha_venta) + " · " +
-        (v.metodo === "efectivo" ? "Efectivo" : "Mercado Pago") + " · " + (v.entrega === "envio" ? "Envío" : "Retiro") + '</span><b class="tot">' + money(v.total) + "</b></div>" +
+        (v.mayorista ? "Mayorista · " + (v.pago === "transferencia" ? "Transferencia" : "Efectivo") : v.metodo === "efectivo" ? "Efectivo" : "Mercado Pago") + " · " + (v.entrega === "envio" ? "Envío" : "Retiro") + '</span><b class="tot">' + money(v.total) + "</b></div>" +
         '<div class="vb"><div>' + items + '</div><div class="meta">' + esc(v.cliente) + (/^\d/.test(v.dni) ? " · DNI " + esc(v.dni) : "") + (v.telefono ? ' · <a href="https://wa.me/' + esc(String(v.telefono).replace(/\D/g, "")) + '" target="_blank" rel="noopener">' + esc(v.telefono) + "</a>" : "") + (v.pago_mp ? " · Pago MP #" + esc(v.pago_mp) : "") + "</div></div>" +
         '<div class="va">' + acts + "</div></div>";
     });
@@ -436,6 +494,7 @@
       '<label>Foto principal<input type="file" id="pfile" accept="image/*"><small id="pmsg">Se recorta y achica sola (formato vertical).</small></label></div>' +
       '<div class="xfotos"><p>Más fotos (hasta 4)</p><div id="xf"></div><label class="btn btn--ghost" id="xadd">Agregar fotos<input type="file" id="xfile" accept="image/*" multiple hidden></label><small id="xmsg"></small></div>' +
       '<div class="two"><label>Marca<select name="brand">' + opts + '</select></label>' + (cat.dolar ? '<label>Precio (US$)<input type="text" name="usd" inputmode="decimal" required value="' + fmtU(p.usd) + '"></label>' : '<label>Precio ($)<input type="text" name="price" inputmode="numeric" required data-money value="' + (p.price ? fmtN(p.price) : "") + '"></label>') + '</div>' +
+      '<label>' + (cat.dolar ? 'Precio mayorista (US$)<input type="text" name="mayusd" inputmode="decimal" value="' + fmtU(p.mayUsd) + '">' : 'Precio mayorista ($)<input type="text" name="may" inputmode="numeric" data-money value="' + (p.may ? fmtN(p.may) : "") + '">') + '<small style="color:var(--muted)">Vacío = sin precio mayorista</small></label>' +
       '<label id="nbw" hidden>Nombre de la nueva marca<input type="text" name="newbrand" maxlength="40"></label>' +
       '<label>Categoría<select name="categoria">' + cats.map(function (c) { return "<option" + (c === p.categoria ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select></label>" +
       '<label>Nombre<input type="text" name="name" maxlength="100" required value="' + esc(p.name) + '"></label>' +
@@ -484,6 +543,7 @@
       if (!(price > 0)) return (err.textContent = "Poné un precio válido.");
       p.brand = brand; p.name = f.name.value.trim(); p.desc = f.desc.value.trim(); p.price = price; p.active = f.active.checked;
       p.categoria = f.categoria.value;
+      if (cat.dolar) { p.mayUsd = usdNum(f.mayusd.value) || null; p.may = p.mayUsd ? pesos(p.mayUsd, cat.dolar) : null; } else p.may = digits(f.may.value) || null;
       var n = function (el) { return Math.max(0, Math.min(9999, Math.round(Number(el.value) || 0))); };
       if (f.nosize.checked) { p.stock = {}; p.stock[UNICO] = n(f.sz_unico); p.sizes = null; }
       else { p.stock = {}; TALLES.forEach(function (t) { p.stock[t] = n(f["sz_" + t]); }); p.sizes = TALLES.filter(function (t) { return p.stock[t] > 0; }); }

@@ -3,11 +3,13 @@
   var d = document, KEY = "3b-cart", WA = "543856229058";
   var TALLES = ["XS", "S", "M", "L", "XL", "XXL"];
   var cart = load();
-  var state = { view: "cart", customer: { name: "", dni: "", phone: "" }, delivery: "retiro", method: "mp", error: "", busy: false, result: null, may: false, accept: false };
+  var state = { view: "cart", customer: { name: "", dni: "", phone: "" }, delivery: "retiro", method: "mp", error: "", busy: false, result: null, may: false, accept: false, maypago: "efectivo" };
   var drawer = d.getElementById("drawer"), body = d.getElementById("drawerBody"), foot = d.getElementById("drawerFoot");
   var count = d.getElementById("cartCount"), openBtn = d.getElementById("cartOpen"), lastFocus = null;
   var title = d.getElementById("drawerTitle");
-  var may = { ciudad: "", message: "" };
+  // Mayorista: cuenta aceptada por el dueño (null = no entró). mayView: "login" | "registro" | "enviado".
+  var mayUser = null, mayView = "login", mayForm = { nombre: "", doc: "", telefono: "", password: "" };
+  fetch("/api/mayorista/sesion").then(function (r) { return r.json(); }).then(function (j) { if (j.ok) { mayUser = j; if (drawer.classList.contains("is-open")) render(); } }).catch(function () {});
 
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} }
@@ -44,7 +46,7 @@
     var pick = card.querySelector('.sz [aria-pressed="true"]'), talle = pick ? pick.textContent : "";
     var ex = cart.find(function (l) { return l.id === id && l.talle === talle; });
     if (ex) ex.qty = Math.min(10, ex.qty + 1);
-    else cart.push({ key: id + "-" + Date.now(), id: id, name: card.querySelector("h4").textContent, thumb: (card.querySelector(".prod__img img") || {}).getAttribute ? card.querySelector(".prod__img img").getAttribute("srcset").split(" ")[0] : "", price: price, qty: 1, s: needsSize, sizes: needsSize ? sz.split(",") : [], talle: talle });
+    else cart.push({ key: id + "-" + Date.now(), id: id, name: card.querySelector("h4").textContent, thumb: (card.querySelector(".prod__img img") || {}).getAttribute ? card.querySelector(".prod__img img").getAttribute("srcset").split(" ")[0] : "", price: price, may: +card.getAttribute("data-may") || 0, qty: 1, s: needsSize, sizes: needsSize ? sz.split(",") : [], talle: talle });
     save(); badge();
     b.classList.add("is-added"); b.textContent = "Agregado";
     setTimeout(function () { b.classList.remove("is-added"); b.textContent = "Agregar"; }, 1400);
@@ -58,17 +60,20 @@
   drawer.addEventListener("click", function (ev) { if (ev.target.closest("[data-close]")) close(); });
   d.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && drawer.classList.contains("is-open")) close(); });
 
-  // Interruptor "Quiero precio mayorista": cambia el formulario de compra por la consulta mayorista (único lugar con DNI).
+  // Interruptor "Comprar como mayorista": cambia el carrito a precio mayorista (con cuenta aceptada por el local).
   function maySwitch() {
     return '<label class="mayswitch"><input type="checkbox" id="maySw"' + (state.may ? " checked" : "") + '><span class="tg" aria-hidden="true"></span>' +
-      "<span><b>Quiero precio mayorista</b><small>Para comercios y revendedores</small></span></label>" +
-      (state.may ? '<p class="maynote">El precio mayorista no es el mismo que ves en la página. Para saberlo, dejanos tus datos y te mandamos la consulta al WhatsApp mayorista: te contestamos por ahí con los precios.</p>' : "");
+      "<span><b>Comprar como mayorista</b><small>Para comercios y revendedores, con cuenta aprobada</small></span></label>";
+  }
+  function mayPrice(l) {
+    if (l.may) return l.may;
+    var c = d.querySelector('.prod[data-id="' + l.id + '"]'); return c ? +c.getAttribute("data-may") || 0 : 0;
   }
   function linesHtml() {
     return cart.map(function (l, i) {
-      var sel = l.s ? '<select data-i="' + i + '" class="' + (l.talle || state.may ? "" : "need") + '" aria-label="Talle de ' + esc(l.name) + '"><option value="">' + (state.may ? "Talle (opcional)" : "Elegí talle") + "</option>" +
+      var sel = l.s ? '<select data-i="' + i + '" class="' + (l.talle ? "" : "need") + '" aria-label="Talle de ' + esc(l.name) + '"><option value="">Elegí talle</option>' +
         (l.sizes && l.sizes.length ? l.sizes : TALLES).map(function (t) { return '<option' + (l.talle === t ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select>" : "";
-      return '<div class="line"><img src="' + esc((l.thumb || "img/p/" + l.id + "-320.webp").replace(/^(?!\/|https?:)/, "/")) + '" alt="" width="64" height="80"><div><h4>' + esc(l.name) + '</h4><div class="lp">' + (state.may ? '<span class="tachado">' + money(l.price) + "</span> minorista" : money(l.price)) + "</div>" + sel + "</div>" +
+      return '<div class="line"><img src="' + esc((l.thumb || "img/p/" + l.id + "-320.webp").replace(/^(?!\/|https?:)/, "/")) + '" alt="" width="64" height="80"><div><h4>' + esc(l.name) + '</h4><div class="lp">' + (state.may ? (mayPrice(l) ? money(mayPrice(l)) + ' <span class="tachado">' + money(l.price) + "</span>" : '<span class="err">Sin precio mayorista</span>') : money(l.price)) + "</div>" + sel + "</div>" +
         '<div class="qty"><button type="button" data-q="-1" data-i="' + i + '" aria-label="Quitar uno">−</button><span>' + l.qty + '</span><button type="button" data-q="1" data-i="' + i + '" aria-label="Agregar uno">+</button></div></div>';
     }).join("");
   }
@@ -102,49 +107,82 @@
       (state.error ? '<p class="err" role="alert">' + esc(state.error) + "</p>" : "");
     d.getElementById("payBtn").addEventListener("click", submit);
   }
+  function field(label, name, attrs) { return "<label>" + label + '<input name="' + name + '" ' + attrs + ' value="' + esc(mayForm[name] || "") + '"></label>'; }
   function renderMay() {
-    var n = units();
-    body.innerHTML = linesHtml() + maySwitch() +
-      '<form class="form" id="mayForm" novalidate style="margin-top:12px">' +
-      '<label>Nombre y apellido<input name="name" autocomplete="name" required value="' + esc(state.customer.name) + '"></label>' +
-      '<label>DNI<input name="dni" inputmode="numeric" autocomplete="off" required placeholder="Sin puntos" maxlength="10" value="' + esc(state.customer.dni) + '"></label>' +
-      '<label>Teléfono / WhatsApp<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="385 ..." value="' + esc(state.customer.phone) + '"></label>' +
-      '<label>Ciudad<input name="ciudad" autocomplete="address-level2" maxlength="80" value="' + esc(may.ciudad) + '"></label>' +
-      '<label>' + (n ? "¿Algo más? (cantidades, otros modelos)" : "¿Qué querés comprar?") + '<textarea name="message" rows="3" maxlength="1000" placeholder="Modelos, talles y cantidades">' + esc(may.message) + "</textarea></label>" +
-      '<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">' + accept() + "</form>";
-    foot.innerHTML = '<button class="btn pay btn--wa" type="button" id="mayBtn"' + (state.busy ? " disabled" : "") + ">" + (state.busy ? "Enviando…" : "Consultar precio por WhatsApp") + "</button>" +
-      (state.error ? '<p class="err" role="alert">' + esc(state.error) + "</p>" : "");
-    d.getElementById("mayBtn").addEventListener("click", submitMay);
+    var err = state.error ? '<p class="err" role="alert">' + esc(state.error) + "</p>" : "";
+    if (!mayUser) {
+      var tabs = '<div class="maytabs" role="tablist"><button type="button" role="tab" data-mv="login" aria-selected="' + (mayView === "login") + '">Ya tengo cuenta</button><button type="button" role="tab" data-mv="registro" aria-selected="' + (mayView !== "login") + '">Registrarme</button></div>';
+      if (mayView === "enviado") {
+        body.innerHTML = maySwitch() + '<div class="done"><p class="big">Solicitud enviada</p><p>El local revisa tu solicitud y te avisa por WhatsApp cuando esté aceptada. Después entrás con tu documento y tu contraseña para comprar a precio mayorista.</p></div>';
+        foot.innerHTML = '<button class="btn btn--ghost pay" type="button" data-mv="login">Ya me aceptaron: entrar</button>'; return;
+      }
+      var reg = mayView === "registro";
+      body.innerHTML = maySwitch() + '<p class="maynote">Los precios mayoristas se ven en cada casco. Para comprar a ese precio necesitás una cuenta aprobada por el local.</p>' + tabs +
+        '<form class="form" id="mayForm" novalidate>' + (reg ? field("Nombre y apellido o comercio", "nombre", 'autocomplete="name" maxlength="120"') : "") +
+        field("DNI o CUIT", "doc", 'inputmode="numeric" autocomplete="username" maxlength="13" placeholder="Sin puntos ni guiones"') +
+        (reg ? field("Teléfono / WhatsApp", "telefono", 'type="tel" inputmode="tel" autocomplete="tel" placeholder="385 ..."') : "") +
+        field(reg ? "Elegí una contraseña" : "Contraseña", "password", 'type="password" autocomplete="' + (reg ? "new-password" : "current-password") + '" maxlength="100"' + (reg ? ' placeholder="Al menos 6 caracteres"' : "")) +
+        '<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">' + (reg ? accept() : "") + "</form>";
+      foot.innerHTML = '<button class="btn pay" type="button" id="mayBtn"' + (state.busy ? " disabled" : "") + ">" + (state.busy ? "Enviando…" : reg ? "Enviar solicitud" : "Entrar") + "</button>" + err;
+      d.getElementById("mayBtn").addEventListener("click", reg ? sendRegistro : sendLogin);
+      return;
+    }
+    var n = units(), min = mayUser.minimo || 1, falta = Math.max(0, min - n);
+    var tot = cart.reduce(function (s, l) { return s + mayPrice(l) * l.qty; }, 0);
+    body.innerHTML = maySwitch() + '<p class="maynote">Hola, <b>' + esc(mayUser.nombre) + '</b>. Estás comprando a precio mayorista. <a href="#" id="maySalir">Salir</a></p>' +
+      (cart.length ? linesHtml() : '<p class="empty">Tu carrito está vacío.<br>Agregá cascos del catálogo.</p>') +
+      '<p class="maymin' + (falta ? " falta" : "") + '">Compra mínima: ' + min + " cascos. " + (falta ? (falta === 1 ? "Te falta 1 casco." : "Te faltan " + falta + " cascos.") : "Ya llegaste al mínimo.") + "</p>" +
+      '<form class="form" id="mayForm" novalidate><fieldset class="opts"><legend>Entrega</legend>' +
+      opt("delivery", "retiro", "Retiro en el local", "Av. Moreno Sur 652, El Morterito") + opt("delivery", "envio", "Envío", "A todo el país. El costo se coordina por WhatsApp") + "</fieldset>" +
+      '<fieldset class="opts"><legend>Forma de pago</legend>' + optMay("efectivo", "Efectivo", "Pagás al retirar o al coordinar la entrega") + optMay("transferencia", "Transferencia", "Te pasamos los datos por WhatsApp") + "</fieldset>" + accept() + "</form>";
+    foot.innerHTML = '<div class="total"><span>Total mayorista</span><b>' + money(tot) + "</b></div>" +
+      '<button class="btn pay" type="button" id="mayBtn"' + (state.busy || falta || !cart.length ? " disabled" : "") + ">" + (state.busy ? "Enviando…" : "Confirmar pedido mayorista") + "</button>" + err;
+    d.getElementById("mayBtn").addEventListener("click", sendMayOrder);
   }
-  function submitMay() {
+  function optMay(val, t, sub) {
+    return '<label class="opt"><input type="radio" name="maypago" value="' + val + '"' + (state.maypago === val ? " checked" : "") + "><span>" + t + "</span><small>" + sub + "</small></label>";
+  }
+  function post(url, data) {
+    return fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok && j.ok, j: j }; }); });
+  }
+  function fail(msg) { state.busy = false; state.error = msg; render(); }
+  function sendLogin() {
+    state.error = ""; state.busy = true; render();
+    post("/api/mayorista/sesion", { doc: mayForm.doc, password: mayForm.password }).then(function (r) {
+      if (!r.ok) return fail(r.j.error || "No se pudo entrar.");
+      state.busy = false; mayUser = r.j; mayForm.password = ""; render();
+    }).catch(function () { fail("Sin conexión. Probá de nuevo."); });
+  }
+  function sendRegistro() {
     state.error = "";
-    if (state.customer.name.trim().split(/\s+/).length < 2) { state.error = "Escribí tu nombre y apellido."; return render(); }
-    if (!/^\d{7,8}$/.test(state.customer.dni.replace(/\D/g, ""))) { state.error = "Escribí tu DNI (7 u 8 números, sin puntos)."; return render(); }
-    if (state.customer.phone.replace(/\D/g, "").length < 8) { state.error = "Escribí un teléfono válido."; return render(); }
-    if (!cart.length && may.message.trim().length < 3) { state.error = "Contanos qué querés comprar y cuántas unidades."; return render(); }
-    if (!state.accept) { state.error = NEED_ACCEPT; return render(); }
-    // La pestaña de WhatsApp se abre ya, en el mismo toque (si se abre después del pedido, el navegador la bloquea).
-    var win = null; try { win = window.open("", "_blank"); } catch (e) {}
+    if (!state.accept) return fail(NEED_ACCEPT);
     state.busy = true; render();
     var hp = d.querySelector('#mayForm [name="website"]');
-    fetch("/api/mayorista", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ customer: { name: state.customer.name, dni: state.customer.dni, phone: state.customer.phone, ciudad: may.ciudad }, message: may.message, accept: true,
-        items: cart.map(function (l) { return { id: l.id, qty: l.qty, talle: l.talle }; }), website: hp ? hp.value : "" })
-    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-      .then(function (res) {
-        state.busy = false;
-        if (!res.ok || !res.j.ok) { if (win) win.close(); state.error = (res.j && res.j.error) || "No se pudo enviar la consulta."; return render(); }
-        var url = "https://wa.me/" + res.j.whatsapp + "?text=" + encodeURIComponent(res.j.whatsappText || "");
-        if (win && !win.closed) win.location.href = url; else location.href = url;
-        state.result = { method: "mayorista", id: res.j.id, wa: res.j.whatsapp, text: res.j.whatsappText }; state.view = "done"; may.message = ""; render();
-      })
-      .catch(function () { if (win) win.close(); state.busy = false; state.error = "Sin conexión. Probá de nuevo."; render(); });
+    post("/api/mayorista/registro", { nombre: mayForm.nombre, doc: mayForm.doc, telefono: mayForm.telefono, password: mayForm.password, accept: true, website: hp ? hp.value : "" }).then(function (r) {
+      if (!r.ok) return fail(r.j.error || "No se pudo enviar la solicitud.");
+      state.busy = false; mayForm.password = ""; mayView = r.j.estado === "aceptado" ? "login" : "enviado"; render();
+    }).catch(function () { fail("Sin conexión. Probá de nuevo."); });
+  }
+  function sendMayOrder() {
+    state.error = "";
+    var miss = cart.find(function (l) { return l.s && !l.talle; });
+    if (miss) return fail('Elegí el talle de "' + miss.name + '".');
+    if (!state.accept) return fail(NEED_ACCEPT);
+    state.busy = true; render();
+    post("/api/checkout", { mayorista: true, items: cart.map(function (l) { return { id: l.id, qty: l.qty, talle: l.talle }; }), delivery: state.delivery, method: state.maypago, accept: true }).then(function (r) {
+      if (!r.ok) { if (r.j.error && /Entrá con tu cuenta/.test(r.j.error)) mayUser = null; return fail(r.j.error || "No se pudo enviar el pedido."); }
+      state.busy = false; state.result = r.j; state.view = "done"; cart = []; save(); badge(); render();
+    }).catch(function () { fail("Sin conexión. Probá de nuevo."); });
   }
   d.addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-may]"); if (!b) return;
     ev.preventDefault(); state.may = true; state.view = "cart"; state.error = "";
     if (drawer.classList.contains("is-open")) render(); else open(true);
+  });
+  drawer.addEventListener("click", function (ev) {
+    var t = ev.target.closest("[data-mv]"); if (t) { mayView = t.getAttribute("data-mv"); state.error = ""; return render(); }
+    if (ev.target.id === "maySalir") { ev.preventDefault(); fetch("/api/mayorista/sesion", { method: "DELETE" }); mayUser = null; mayView = "login"; render(); }
   });
   d.addEventListener("change", function (ev) {
     if (ev.target.id !== "maySw") return;
@@ -164,16 +202,16 @@
   body.addEventListener("click", function (ev) {
     var q = ev.target.closest("[data-q]"); if (!q) return;
     var i = +q.getAttribute("data-i"); cart[i].qty += +q.getAttribute("data-q");
-    if (cart[i].qty < 1) cart.splice(i, 1); else cart[i].qty = Math.min(10, cart[i].qty);
+    if (cart[i].qty < 1) cart.splice(i, 1); else cart[i].qty = Math.min(state.may ? 99 : 10, cart[i].qty);
     save(); badge(); render();
   });
   body.addEventListener("change", function (ev) {
     var t = ev.target;
     if (t.matches("select[data-i]")) { cart[+t.getAttribute("data-i")].talle = t.value; t.classList.toggle("need", !t.value); save(); }
-    if (t.name === "delivery" || t.name === "method") { state[t.name] = t.value; render(); }
+    if (t.name === "delivery" || t.name === "method" || t.name === "maypago") { state[t.name] = t.value; render(); }
     if (t.name === "accept") state.accept = t.checked;
   });
-  body.addEventListener("input", function (ev) { var t = ev.target; if (t.name === "name" || t.name === "phone" || t.name === "dni") state.customer[t.name] = t.value; if (t.name === "ciudad" || t.name === "message") may[t.name] = t.value; });
+  body.addEventListener("input", function (ev) { var t = ev.target; if (t.name === "name" || t.name === "phone" || t.name === "dni") state.customer[t.name] = t.value; if (t.form && t.form.id === "mayForm" && t.name in mayForm) mayForm[t.name] = t.value; });
 
   function submit() {
     state.error = "";
@@ -200,12 +238,11 @@
   function renderDone() {
     var r = state.result || {};
     if (r.method === "mayorista") {
-      body.innerHTML = '<div class="done"><p class="mono kicker" style="justify-content:center">Consulta registrada</p><p class="big">Mandá el mensaje en WhatsApp</p>' +
-        "<p>Te abrimos WhatsApp con tu consulta ya escrita: solo tocá enviar. Te contestamos por ahí con los precios mayoristas.</p>" +
-        '<p style="font-size:var(--fs-sm)">¿No se abrió? Tocá el botón de abajo.</p>' + (r.id ? '<span class="code">' + esc(r.id) + "</span>" : "") + "</div>";
-      foot.innerHTML = '<a class="btn pay" href="https://wa.me/' + esc(r.wa) + "?text=" + encodeURIComponent(r.text || "") + '" target="_blank" rel="noopener">Abrir WhatsApp</a>' +
+      body.innerHTML = '<div class="done"><p class="mono kicker" style="justify-content:center">Pedido mayorista enviado</p><p class="big">Total ' + esc(r.total) + "</p>" +
+        "<p>Pago: " + esc(r.pago) + ". Te escribimos por WhatsApp para confirmar stock y coordinar el pago y la entrega.</p>" + (r.id ? '<span class="code">' + esc(r.id) + "</span>" : "") + "</div>";
+      foot.innerHTML = '<a class="btn pay" href="https://wa.me/' + esc(r.whatsapp) + "?text=" + encodeURIComponent(r.whatsappText || "") + '" target="_blank" rel="noopener">Avisar por WhatsApp</a>' +
         '<button class="btn btn--ghost pay" type="button" id="mayBack">Volver al carrito</button>';
-      d.getElementById("mayBack").addEventListener("click", function () { state.view = "cart"; state.may = false; render(); });
+      d.getElementById("mayBack").addEventListener("click", function () { state.view = "cart"; render(); });
       return;
     }
     var wa = "https://wa.me/" + WA + "?text=" + encodeURIComponent(r.whatsappText || "");
@@ -259,6 +296,7 @@
       }).join("") + "</div>" : "") + "</div>" +
       '<div class="ficha__body">' + (brand ? '<p class="kicker">' + esc(brand.querySelector("h3").textContent) + "</p>" : "") + "<h3>" + esc(name) + "</h3>" +
       '<span class="price">' + esc(card.querySelector(".price").textContent) + "</span>" +
+      (card.querySelector(".price-may") ? '<span class="price-may">' + esc(card.querySelector(".price-may").textContent) + " · comprando con cuenta mayorista</span>" : "") +
       (sz ? '<div class="ficha__sz"><p>Talles</p>' + sz.outerHTML + '<p class="ficha__cm" aria-live="polite">' + cmText((sz.querySelector('[aria-pressed="true"]') || {}).textContent) + "</p></div>" : "") +
       (off ? '<p class="off-tag">No disponible por ahora. Escribinos y te avisamos cuando entre o si lo podemos conseguir.</p><div class="ficha__foot"><a class="btn" href="' + esc(card.querySelector(".pedir").href) + '" target="_blank" rel="noopener">Encargalo por WhatsApp</a></div>' :
       '<div class="ficha__foot"><button class="btn" type="button" data-fadd>Agregar al carrito</button>' +
