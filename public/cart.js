@@ -21,6 +21,9 @@
     openBtn.setAttribute("aria-label", n ? "Abrir carrito, " + n + " productos" : "Abrir carrito");
   }
 
+  // Contorno de cabeza de cada talle (misma tabla que la guía de talles de la portada)
+  var CM = { XS: "53 a 54", S: "55 a 56", M: "57 a 58", L: "59 a 60", XL: "61 a 62", XXL: "63 a 64" };
+  function cmText(t) { return t && CM[t] ? "Talle " + t + ": contorno de cabeza de " + CM[t] + " cm" : "Elegí un talle para ver a cuántos centímetros equivale"; }
   // Talles de cada casco: tocar uno lo elige (y lo marca también en la ficha abierta)
   d.addEventListener("click", function (ev) {
     var t = ev.target.closest(".sz button"); if (!t) return;
@@ -29,6 +32,7 @@
     [card.querySelector(".sz"), sheet.open && sheet.querySelector(".sz")].forEach(function (g) {
       if (g) g.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", on && b.textContent === txt ? "true" : "false"); });
     });
+    var cm = sheet.open && sheet.querySelector(".ficha__cm"); if (cm) cm.textContent = cmText(on ? txt : "");
   });
 
   // Botones "Agregar" del catálogo
@@ -255,7 +259,7 @@
       }).join("") + "</div>" : "") + "</div>" +
       '<div class="ficha__body">' + (brand ? '<p class="kicker">' + esc(brand.querySelector("h3").textContent) + "</p>" : "") + "<h3>" + esc(name) + "</h3>" +
       '<span class="price">' + esc(card.querySelector(".price").textContent) + "</span>" +
-      (sz ? '<div class="ficha__sz"><p>Talles</p>' + sz.outerHTML + "</div>" : "") +
+      (sz ? '<div class="ficha__sz"><p>Talles</p>' + sz.outerHTML + '<p class="ficha__cm" aria-live="polite">' + cmText((sz.querySelector('[aria-pressed="true"]') || {}).textContent) + "</p></div>" : "") +
       (off ? '<p class="off-tag">No disponible por ahora. Escribinos y te avisamos cuando entre o si lo podemos conseguir.</p><div class="ficha__foot"><a class="btn" href="' + esc(card.querySelector(".pedir").href) + '" target="_blank" rel="noopener">Pedilo por WhatsApp</a></div>' :
       '<div class="ficha__foot"><button class="btn" type="button" data-fadd>Agregar al carrito</button>' +
       (ask ? '<a class="btn btn--ghost" href="' + esc(ask.href) + '" target="_blank" rel="noopener">Consultar por WhatsApp</a>' : "") + "</div>") +
