@@ -22,7 +22,7 @@ export async function onRequestPut({ request, env }) {
     const current = await getCatalog(env);
     const input = s.role === "admin" ? body.catalog : localEdits(current, body.catalog);
     const saved = await saveCatalog(env, input, body.version);
-    const { lines, changes } = diffCatalog(current, cleanCatalog(input));
+    const { lines, changes } = diffCatalog(current, cleanCatalog({ ...input, dolar: current.dolar ?? null }));
     if (lines.length) await logAction(env, s, "catalogo", lines, { changes, version: saved.version });
     return json({ ok: true, version: saved.version, updatedAt: saved.updatedAt });
   } catch (e) {

@@ -51,7 +51,7 @@
     api("/api/admin/catalog").then(function (r) {
       if (r._status === 401) return showLogin();
       if (!r.products) return showLogin(r.error || "No se pudo cargar el catálogo.");
-      cat = { brands: r.brands.slice(), products: r.products.map(function (p) { return Object.assign({}, p); }) };
+      cat = { brands: r.brands.slice(), products: r.products.map(function (p) { return Object.assign({}, p); }), dolar: r.dolar || null, dolarFecha: r.dolarFecha || null };
       version = r.version; role = r.role || "admin"; me = r.user || ""; if (role !== "admin" && tab === "users") tab = "cat"; dirty = false; render();
     });
   }
@@ -77,7 +77,7 @@
     var q = query.trim().toLowerCase(), full = role === "admin";
     var html = header() + '<main class="wrap">' +
       '<div class="bar"><input type="search" id="q" placeholder="Buscar producto…" value="' + esc(query) + '" aria-label="Buscar producto">' +
-      (full ? '<button class="btn btn--ghost" id="add" type="button">' + I.plus + 'Agregar producto</button>' : "") + '</div>' +
+      (full ? '<button class="btn btn--ghost" id="add" type="button">' + I.plus + 'Agregar producto</button>' : "") + '</div>' + dolarBox() +
       '<p class="help">' + (full ? "Cambiá precios y disponibilidad acá mismo, o tocá el lápiz para editar todo (foto, stock por talle, marca, categoría)."
         : "Cambiá precios acá mismo, prendé o apagá cada producto para mostrarlo o sacarlo de la página, y tocá el lápiz para cambiar el stock por talle. Para cargar productos nuevos o cambiar fotos y nombres, escribile al administrador de la web.") +
       " Cada venta pagada descuenta el stock sola. Después tocá <b>Guardar cambios</b>: se ve en la página al instante. " +
@@ -96,7 +96,8 @@
         html += '<div class="row' + (p.active === false ? " off" : "") + '">' +
           (p.img ? '<img src="' + thumb(p) + '" alt="" loading="lazy" width="56" height="70">' : '<div class="noimg"></div>') +
           '<div class="info"><div class="nm">' + esc(p.name) + '</div><div class="meta">' + esc(sizes) + "</div></div>" +
-          '<label class="price"><span>$</span><input type="text" inputmode="numeric" value="' + fmtN(p.price) + '" data-price="' + esc(p.id) + '" aria-label="Precio de ' + esc(p.name) + '"></label>' +
+          (cat.dolar ? '<label class="price usd"><span>US$</span><input type="text" inputmode="decimal" value="' + fmtU(p.usd) + '" data-usd="' + esc(p.id) + '" aria-label="Precio en dólares de ' + esc(p.name) + '"><small data-ars="' + esc(p.id) + '">' + money(p.price) + "</small></label>"
+            : '<label class="price"><span>$</span><input type="text" inputmode="numeric" value="' + fmtN(p.price) + '" data-price="' + esc(p.id) + '" aria-label="Precio de ' + esc(p.name) + '"></label>') +
           '<label class="sw" title="Disponible en la página"><input type="checkbox" data-act="' + esc(p.id) + '"' + (p.active !== false ? " checked" : "") + ' aria-label="Disponible: ' + esc(p.name) + '"><span></span></label>' +
           '<button class="ico edit" data-ed="' + esc(p.id) + '" aria-label="Editar ' + esc(p.name) + '">' + I.edit + '</button></div>';
       });
@@ -106,6 +107,38 @@
     html += '<div style="height:60px"></div></main><dialog id="dlg"></dialog>';
     app.innerHTML = html;
     status();
+  }
+
+  // ---------- Dólar del día ----------
+  // Con dólar cargado, cada producto se carga en dólares y el precio en pesos lo calcula el servidor (redondeado a la centena).
+  function hoyAR() { return new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Cordoba" }); }
+  function pesos(usd, dolar) { return Math.round((usd * dolar) / 100) * 100; }
+  function money(n) { return "$ " + fmtN(Math.round(n || 0)); }
+  function fmtU(n) { return n ? Number(n).toLocaleString("es-AR", { maximumFractionDigits: 2 }) : ""; }
+  // "241,50" o "241.5" = 241,5; "1.200" o "1.200,50" = mil doscientos
+  function usdNum(v) {
+    v = String(v).trim().replace(/[^\d.,]/g, "");
+    if (v.indexOf(",") >= 0) v = v.replace(/\./g, "").replace(",", ".");
+    else if (!/^\d+\.\d{1,2}$/.test(v)) v = v.replace(/\./g, "");
+    return Math.round(Number(v) * 100) / 100 || 0;
+  }
+  function dolarBox() {
+    var msg = !cat.dolar ? "Todavía no cargaste el dólar. Al cargarlo, cada producto pasa a tener su precio en dólares calculado con el precio de hoy, así que la página no cambia ese día."
+      : cat.dolarFecha === hoyAR() ? "Cargado hoy. Los precios en pesos se calculan solos con este valor."
+      : "Es del " + (cat.dolarFecha ? cat.dolarFecha.split("-").reverse().slice(0, 2).join("/") : "—") + ". Cargá el de hoy para que los precios estén al día.";
+    var warn = cat.dolar && cat.dolarFecha !== hoyAR();
+    return '<div class="dolar' + (warn ? " warn" : "") + '"><label>Dólar de hoy<span class="dolar__in"><span>$</span><input type="text" id="dolarIn" inputmode="decimal" value="' + fmtU(cat.dolar) + '" aria-describedby="dolarMsg"></span></label>' +
+      '<button class="btn" type="button" id="dolarOk">Actualizar precios</button><p id="dolarMsg">' + esc(msg) + "</p></div>";
+  }
+  function saveDolar() {
+    if (dirty) return alert("Primero tocá Guardar cambios, y después actualizá el dólar.");
+    var v = usdNum(document.getElementById("dolarIn").value);
+    if (!(v >= 100)) return alert("Poné el valor del dólar en pesos, por ejemplo 1.200.");
+    var b = document.getElementById("dolarOk"); b.disabled = true; b.textContent = "Actualizando…";
+    api("/api/admin/dolar", { method: "POST", json: { dolar: v } }).then(function (r) {
+      if (r.ok) { toast("Dólar actualizado: precios recalculados ✓"); return load(); }
+      b.disabled = false; b.textContent = "Actualizar precios"; alert(r.error || "No se pudo actualizar.");
+    }).catch(function () { b.disabled = false; b.textContent = "Actualizar precios"; alert("Sin conexión. Probá de nuevo."); });
   }
 
   // Precios con puntos de miles mientras se escriben, para no comerse un cero.
@@ -123,6 +156,7 @@
     var t = e.target;
     if (t.id === "q") { query = t.value; var pos = t.selectionStart; render(); var n = document.getElementById("q"); n.focus(); n.setSelectionRange(pos, pos); return; }
     if (t.dataset.price) { liveFmt(t); var p = find(t.dataset.price); p.price = digits(t.value); markDirty(); }
+    if (t.dataset.usd) { var u = find(t.dataset.usd); u.usd = usdNum(t.value) || null; if (u.usd) u.price = pesos(u.usd, cat.dolar); app.querySelector('[data-ars="' + t.dataset.usd + '"]').textContent = money(u.price); markDirty(); }
   });
   app.addEventListener("change", function (e) {
     var t = e.target;
@@ -132,6 +166,7 @@
     var t = e.target.closest("button, a"); if (!t) return;
     if (t.dataset.tab) { if (t.dataset.tab !== tab) { tab = t.dataset.tab; if (tab === "ventas") report = null; if (tab === "users") { users = null; mlog = null; } render(); } return; }
     if (t.dataset.undo) return undoMove(t.dataset.undo, t);
+    if (t.id === "dolarOk") return saveDolar();
     if (t.id === "mmore") return loadLog(true);
     if (t.dataset.upw) return userPassword(t.dataset.upw);
     if (t.dataset.udel) return userDelete(t.dataset.udel, t);
@@ -400,7 +435,7 @@
       '<div class="photo">' + (p.img ? '<img id="pimg" src="' + thumb(p) + '" alt="">' : '<div class="noimg" id="pimg"></div>') +
       '<label>Foto principal<input type="file" id="pfile" accept="image/*"><small id="pmsg">Se recorta y achica sola (formato vertical).</small></label></div>' +
       '<div class="xfotos"><p>Más fotos (hasta 4)</p><div id="xf"></div><label class="btn btn--ghost" id="xadd">Agregar fotos<input type="file" id="xfile" accept="image/*" multiple hidden></label><small id="xmsg"></small></div>' +
-      '<div class="two"><label>Marca<select name="brand">' + opts + '</select></label><label>Precio ($)<input type="text" name="price" inputmode="numeric" required data-money value="' + (p.price ? fmtN(p.price) : "") + '"></label></div>' +
+      '<div class="two"><label>Marca<select name="brand">' + opts + '</select></label>' + (cat.dolar ? '<label>Precio (US$)<input type="text" name="usd" inputmode="decimal" required value="' + fmtU(p.usd) + '"></label>' : '<label>Precio ($)<input type="text" name="price" inputmode="numeric" required data-money value="' + (p.price ? fmtN(p.price) : "") + '"></label>') + '</div>' +
       '<label id="nbw" hidden>Nombre de la nueva marca<input type="text" name="newbrand" maxlength="40"></label>' +
       '<label>Categoría<select name="categoria">' + cats.map(function (c) { return "<option" + (c === p.categoria ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select></label>" +
       '<label>Nombre<input type="text" name="name" maxlength="100" required value="' + esc(p.name) + '"></label>' +
@@ -444,7 +479,8 @@
       var brand = f.brand.value === "__new" ? f.newbrand.value.trim() : f.brand.value;
       if (!brand) return (err.textContent = "Elegí o escribí una marca.");
       if (!f.name.value.trim()) return (err.textContent = "Escribí el nombre del producto.");
-      var price = digits(f.price.value);
+      if (cat.dolar) { p.usd = usdNum(f.usd.value); if (!(p.usd > 0)) return (err.textContent = "Poné el precio en dólares."); }
+      var price = cat.dolar ? pesos(p.usd, cat.dolar) : digits(f.price.value);
       if (!(price > 0)) return (err.textContent = "Poné un precio válido.");
       p.brand = brand; p.name = f.name.value.trim(); p.desc = f.desc.value.trim(); p.price = price; p.active = f.active.checked;
       p.categoria = f.categoria.value;
