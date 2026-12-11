@@ -105,10 +105,10 @@ p{margin:0}
 @media (max-width:640px){.hero__media video,.hero__media img{object-position:70% 50%}.hero__shade{background:linear-gradient(0deg,var(--bg) 8%,rgba(12,13,22,.6) 55%,rgba(12,13,22,.4) 100%)}.hero__body{padding-block:88px 32px}}
 
 /* marcas */
-.brands{border-block:1px solid var(--line);background:var(--bg-0);padding:20px 0}
-.brands__track{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 40px;max-width:var(--max);margin:0 auto;padding-inline:var(--gutter)}
-.brands__track span{font:600 var(--fs-lg)/1 var(--display);color:var(--muted)}
-.brands__track span[aria-hidden]{display:none}
+
+
+
+
 
 section{position:relative}
 section[id]{scroll-margin-top:64px}
@@ -423,7 +423,7 @@ section[id]{scroll-margin-top:64px}
 /* ---- Capa Apple: misma paleta de la marca, criterios de diseño de Apple ---- */
 :root{--press:100ms}
 /* Tipografía del sistema (SF Pro en Apple, Segoe en Windows): tracking según tamaño, sin estirar */
-h1,h2,h3,.brands__track span{font-stretch:normal}
+h1,h2,h3{font-stretch:normal}
 .hero h1{letter-spacing:-.035em;line-height:1.03}
 h2{letter-spacing:-.025em;line-height:1.06}
 h3{letter-spacing:-.012em}
@@ -489,6 +489,14 @@ body{--bg-0:#353c48;--bg:#2b313b;--card:#353c48;--raised:#404856;--text:#eef0f3;
 .btn:hover,.add:hover{background:#fff}
 .btn--ghost:hover,.ask:hover,.map__load:hover{background:var(--raised)}
 .err{color:var(--bad)}
+/* ui-ux-pro-max: ritmo entre secciones más corto, toques de 44px, contraste 4.5:1 y respuesta al tocar */
+.sec{padding-block:clamp(48px,6vw,80px)}
+#catalogo.sec{padding-top:clamp(32px,4vw,48px)!important}
+.chips button,.finder select{min-height:44px}
+.map__load small{color:var(--text-2)}
+#catalogo .prod{transition:border-color var(--fast) var(--ease),transform var(--press) var(--ease)}
+#catalogo .prod:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){#catalogo .prod:active{transform:none}}
 .envio__box{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px 20px;padding:20px 24px;border:1px solid var(--line);border-radius:20px;background:var(--card)}
 .envio__ico{width:32px;height:32px;color:var(--accent)}
 .envio__box h2{font-size:var(--fs-lg)}
@@ -540,13 +548,6 @@ body{--bg-0:#353c48;--bg:#2b313b;--card:#353c48;--raised:#404856;--text:#eef0f3;
     </div>
   </div>
 </section>
-
-<div class="brands" aria-label="Marcas que se ven en el local">
-  <div class="brands__track">
-    <span>LS2</span><span>SHAFT</span><span>AXOR</span><span>HRO</span><span>FXX</span><span>AXXIS</span><span>EDGE</span><span>ICH</span><span>PROTORK</span>
-    <span aria-hidden="true">LS2</span><span aria-hidden="true">SHAFT</span><span aria-hidden="true">AXOR</span><span aria-hidden="true">HRO</span><span aria-hidden="true">FXX</span><span aria-hidden="true">AXXIS</span><span aria-hidden="true">EDGE</span><span aria-hidden="true">ICH</span><span aria-hidden="true">PROTORK</span>
-  </div>
-</div>
 
 <!--CATALOGO:START-->
 <section class="sec" id="catalogo" style="padding-top:0">
