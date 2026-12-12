@@ -564,7 +564,7 @@
       '<div class="sizes" id="sizes">' + TALLES.map(function (t) { return '<label class="qty"><span>' + t + '</span><input type="number" name="sz_' + t + '" min="0" max="9999" step="1" inputmode="numeric" value="' + (st[t] || 0) + '"></label>'; }).join("") + "</div>" +
       '<label class="check"><input type="checkbox" name="nosize"' + (p.sizes === null ? " checked" : "") + "> Este producto no usa talle (por ejemplo, antiparras)</label>" +
       '<label class="qty" id="unico"><span>Unidades</span><input type="number" name="sz_unico" min="0" max="9999" step="1" inputmode="numeric" value="' + (st[UNICO] || 0) + '"></label></fieldset>' +
-      '<label class="check"><input type="checkbox" name="active"' + (p.active !== false ? " checked" : "") + "> Mostrar en la página (disponible)</label>" +
+      '<label class="check"><input type="checkbox" name="active"' + (p.active !== false ? " checked" : "") + "> Disponible (si lo apagás, sale en la página como No disponible)</label>" +
       '<p class="err" id="eerr" role="alert"></p></div><div class="mfoot">' + '<span></span>' +
       '<span style="display:flex;gap:12px"><button class="btn btn--ghost" value="cancel">Cancelar</button><button class="btn" type="button" id="ok">Listo</button></span></div></form>';
     var f = document.getElementById("ef");
