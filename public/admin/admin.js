@@ -7,7 +7,8 @@
   var role = "admin", me = "", users = null, mlog = null, mlogUser = "", mlogBusy = false;
   var SV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
   var I = { edit: SV + '<path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>', up: SV + '<path d="m18 15-6-6-6 6"/></svg>',
-    down: SV + '<path d="m6 9 6 6 6-6"/></svg>', x: SV + '<path d="M18 6 6 18M6 6l12 12"/></svg>', plus: SV + '<path d="M12 5v14M5 12h14"/></svg>' };
+    down: SV + '<path d="m6 9 6 6 6-6"/></svg>', x: SV + '<path d="M18 6 6 18M6 6l12 12"/></svg>', plus: SV + '<path d="M12 5v14M5 12h14"/></svg>',
+    trash: SV + '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>' };
 
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function money(n) { return "$ " + Math.round(n).toLocaleString("es-AR"); }
@@ -105,7 +106,8 @@
           (cat.dolar ? '<label class="price usd may"><span>May. US$</span><input type="text" inputmode="decimal" value="' + fmtU(p.mayUsd) + '" data-mayusd="' + esc(p.id) + '" aria-label="Precio mayorista en dólares de ' + esc(p.name) + '"><small data-mayars="' + esc(p.id) + '">' + (p.may ? money(p.may) : "sin precio mayorista") + "</small></label>"
             : '<label class="price may"><span>May. $</span><input type="text" inputmode="numeric" value="' + (p.may ? fmtN(p.may) : "") + '" data-may="' + esc(p.id) + '" aria-label="Precio mayorista de ' + esc(p.name) + '"></label>') +
           '<label class="sw" title="Disponible en la página"><input type="checkbox" data-act="' + esc(p.id) + '"' + (p.active !== false ? " checked" : "") + ' aria-label="Disponible: ' + esc(p.name) + '"><span></span></label>' +
-          '<button class="ico edit" data-ed="' + esc(p.id) + '" aria-label="Editar ' + esc(p.name) + '">' + I.edit + '</button></div>';
+          '<span class="acts"><button class="ico edit" data-ed="' + esc(p.id) + '" aria-label="Editar ' + esc(p.name) + '">' + I.edit + '</button>' +
+          '<button class="ico del" data-del="' + esc(p.id) + '" aria-label="Borrar ' + esc(p.name) + '" title="Borrar producto">' + I.trash + '</button></span></div>';
       });
       html += "</section>";
     });
@@ -323,6 +325,11 @@
     if (t.id === "add") return edit(null);
     if (t.id === "logout") { e.preventDefault(); if (dirty && !confirm("Tenés cambios sin guardar. ¿Salir igual?")) return; dirty = false; api("/api/admin/login", { method: "DELETE" }).then(function () { showLogin(); }); return; }
     if (t.dataset.ed) return edit(t.dataset.ed);
+    if (t.dataset.del) {
+      var dp = cat.products.find(function (x) { return x.id === t.dataset.del; }); if (!dp) return;
+      if (!confirm('¿Borrar "' + dp.name + '" del catálogo? Se borra de la página cuando toques Guardar cambios. Si solo no lo tenés, mejor apagalo y sale como No disponible.')) return;
+      cat.products = cat.products.filter(function (x) { return x !== dp; }); markDirty(); render(); toast("Producto borrado. Acordate de guardar."); return;
+    }
     if (t.dataset.mv) { var i = +t.dataset.mv, j = i + +t.dataset.d, b = cat.brands; var x = b[i]; b[i] = b[j]; b[j] = x; markDirty(); render(); return; }
     if (t.dataset.rn) {
       var old = cat.brands[+t.dataset.rn], nn = (prompt("Nuevo nombre para la marca " + old + ":", old) || "").trim();

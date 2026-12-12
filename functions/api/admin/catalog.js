@@ -21,10 +21,6 @@ export async function onRequestPut({ request, env }) {
   try {
     const current = await getCatalog(env);
     const input = body.catalog;
-    // Los usuarios del local no borran productos: los apagan ("Mostrar en la página").
-    const sent = new Set((Array.isArray(input?.products) ? input.products : []).map((p) => String(p?.id)));
-    const falta = s.role !== "admin" && current.products.find((p) => !sent.has(p.id));
-    if (falta) return json({ error: `No se pueden borrar productos: apagá "${falta.name}" para sacarlo de la página.` }, 403);
     const saved = await saveCatalog(env, input, body.version);
     const { lines, changes } = diffCatalog(current, cleanCatalog({ ...input, dolar: current.dolar ?? null }));
     if (lines.length) await logAction(env, s, "catalogo", lines, { changes, version: saved.version });
