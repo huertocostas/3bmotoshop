@@ -52,7 +52,7 @@
       if (r._status === 401) return showLogin();
       if (!r.products) return showLogin(r.error || "No se pudo cargar el catálogo.");
       cat = { brands: r.brands.slice(), products: r.products.map(function (p) { return Object.assign({}, p); }), dolar: r.dolar || null, dolarFecha: r.dolarFecha || null };
-      version = r.version; role = r.role || "admin"; me = r.user || ""; if (role === "admin") tab = "users"; else if (tab === "users") tab = "cat"; dirty = false; render();
+      version = r.version; role = r.role || "admin"; me = r.user || ""; if (role !== "admin" && tab === "users") tab = "cat"; dirty = false; render();
     });
   }
 
@@ -64,12 +64,12 @@
   }
   function header() {
     var b = '<header class="top"><div class="wrap"><img src="/img/logo-88.webp" alt="3B Moto Shop" width="151" height="34"><nav class="tabs" aria-label="Secciones">';
-    // El administrador solo maneja usuarios y la pausa; el local maneja todo lo demás.
-    if (role === "admin") return b + '<button type="button" data-tab="users" aria-current="page">Usuarios</button></nav><span class="sp"></span></div></header>';
-    return b + '<button type="button" data-tab="cat"' + (tab === "cat" ? ' aria-current="page"' : "") + '>Catálogo</button>' +
+    // El administrador ve todo y además Usuarios (y la pausa); el local no ve Usuarios.
+    return b +'<button type="button" data-tab="cat"' + (tab === "cat" ? ' aria-current="page"' : "") + '>Catálogo</button>' +
       '<button type="button" data-tab="ventas"' + (tab === "ventas" ? ' aria-current="page"' : "") + ">Ventas</button>" +
       '<button type="button" data-tab="stats"' + (tab === "stats" ? ' aria-current="page"' : "") + ">Estadísticas</button>" +
-      '<button type="button" data-tab="mays"' + (tab === "mays" ? ' aria-current="page"' : "") + ">Mayoristas</button></nav><span class=\"sp\"></span>" +
+      '<button type="button" data-tab="mays"' + (tab === "mays" ? ' aria-current="page"' : "") + ">Mayoristas</button>" +
+      (role === "admin" ? '<button type="button" data-tab="users"' + (tab === "users" ? ' aria-current="page"' : "") + ">Usuarios</button>" : "") + "</nav><span class=\"sp\"></span>" +
       (tab === "cat" ? '<span id="status" class="status"></span><button class="btn" id="save" type="button">Guardar cambios</button>' : "") + "</div></header>";
   }
 
