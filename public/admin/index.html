@@ -10,6 +10,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <meta name="theme-color" content="#08091A">
+<link rel="manifest" href="/admin/panel.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Panel 3B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 :root{--fs-xs:12px;--fs-sm:14px;--fs-md:16px;--fs-lg:20px;--fs-xl:24px}
 :root{--ink:#0c0d16;--ink-2:#12131e;--ink-3:#1a1b28;--line:rgba(236,236,244,.1);--line-2:rgba(236,236,244,.16);--accent:#3fe0f5;--amber:#e8b04b;--red:#f08b8e;--green:#4cc38a;--bone:#ececf2;--text-2:#a7a9bb;--muted:#868aa0;--ease:cubic-bezier(.22,1,.36,1);color-scheme:dark}
@@ -192,6 +197,9 @@ input[type=file]::file-selector-button:hover{background:#232535}
 @media (prefers-contrast:more){
   .top,dialog{background:var(--ink);border-color:var(--line-2)}
 }
+/* Cabecera en pantallas angostas: las pestañas se deslizan de costado en vez de empujar Guardar fuera de la pantalla. */
+.tabs{min-width:0;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:none;white-space:nowrap}.top .status,#save{flex:none;white-space:nowrap}
+@media (max-width:900px){.top img{display:none}.tabs{margin-left:0}}
 </style>
 </head>
 <body>
