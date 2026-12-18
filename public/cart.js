@@ -15,7 +15,11 @@
   function save() { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} }
   function money(n) { return "$ " + Math.round(n).toLocaleString("es-AR"); }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function total() { return cart.reduce(function (s, l) { return s + l.price * l.qty; }, 0); }
+  // l.price es el precio del panel. Con Mercado Pago se paga el de lista (+8%); con transferencia o efectivo, el del panel.
+  function lista(n) { return Math.round(n * 1.08 / 100) * 100; }
+  function unit(l) { return state.method === "mp" ? lista(l.price) : l.price; }
+  function total() { return cart.reduce(function (s, l) { return s + unit(l) * l.qty; }, 0); }
+  function ahorro() { return cart.reduce(function (s, l) { return s + (lista(l.price) - l.price) * l.qty; }, 0); }
   function units() { return cart.reduce(function (s, l) { return s + l.qty; }, 0); }
 
   function badge() {
@@ -41,7 +45,7 @@
   d.addEventListener("click", function (ev) {
     var b = ev.target.closest(".add"); if (!b) return;
     var card = b.closest(".prod"), id = b.getAttribute("data-id");
-    var price = parseInt(card.querySelector(".price").textContent.replace(/\D/g, ""), 10);
+    var price = +card.getAttribute("data-base") || parseInt(card.querySelector(".price").textContent.replace(/\D/g, ""), 10);
     var sz = b.getAttribute("data-sizes") || "", needsSize = sz !== "";
     var pick = card.querySelector('.sz [aria-pressed="true"]'), talle = pick ? pick.textContent : "";
     var ex = cart.find(function (l) { return l.id === id && l.talle === talle; });
@@ -73,7 +77,7 @@
     return cart.map(function (l, i) {
       var sel = l.s ? '<select data-i="' + i + '" class="' + (l.talle ? "" : "need") + '" aria-label="Talle de ' + esc(l.name) + '"><option value="">Elegí talle</option>' +
         (l.sizes && l.sizes.length ? l.sizes : TALLES).map(function (t) { return '<option' + (l.talle === t ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select>" : "";
-      return '<div class="line"><img src="' + esc((l.thumb || "img/p/" + l.id + "-320.webp").replace(/^(?!\/|https?:)/, "/")) + '" alt="" width="64" height="80"><div><h4>' + esc(l.name) + '</h4><div class="lp">' + (state.may ? (mayPrice(l) ? money(mayPrice(l)) + ' <span class="tachado">' + money(l.price) + "</span>" : '<span class="err">Sin precio mayorista</span>') : money(l.price)) + "</div>" + sel + "</div>" +
+      return '<div class="line"><img src="' + esc((l.thumb || "img/p/" + l.id + "-320.webp").replace(/^(?!\/|https?:)/, "/")) + '" alt="" width="64" height="80"><div><h4>' + esc(l.name) + '</h4><div class="lp">' + (state.may ? (mayPrice(l) ? money(mayPrice(l)) + ' <span class="tachado">' + money(lista(l.price)) + "</span>" : '<span class="err">Sin precio mayorista</span>') : money(unit(l))) + "</div>" + sel + "</div>" +
         '<div class="qty"><button type="button" data-q="-1" data-i="' + i + '" aria-label="Quitar uno">−</button><span>' + l.qty + '</span><button type="button" data-q="1" data-i="' + i + '" aria-label="Agregar uno">+</button></div></div>';
     }).join("");
   }
@@ -104,6 +108,7 @@
     body.innerHTML = h;
     var label = { mp: "Pagar con Mercado Pago", transferencia: "Hacer el pedido", efectivo: "Reservar y pagar en el local" }[state.method];
     foot.innerHTML = '<div class="total"><span>Total</span><b>' + money(total()) + "</b></div>" +
+      '<p class="ahorro">' + (state.method === "mp" ? "Con transferencia o efectivo: " + money(total() - ahorro()) : "Descuento por transferencia o efectivo: −" + money(ahorro())) + "</p>" +
       '<button class="btn pay" type="button" id="payBtn"' + (state.busy ? " disabled" : "") + ">" + (state.busy ? "Procesando…" : label) + "</button>" +
       (state.error ? '<p class="err" role="alert">' + esc(state.error) + "</p>" : "");
     d.getElementById("payBtn").addEventListener("click", submit);
@@ -318,6 +323,7 @@
       }).join("") + "</div>" : "") + "</div>" +
       '<div class="ficha__body">' + (brand ? '<p class="kicker">' + esc(brand.querySelector("h3").textContent) + "</p>" : "") + "<h3>" + esc(name) + "</h3>" +
       '<span class="price">' + esc(card.querySelector(".price").textContent) + "</span>" +
+      (card.querySelector(".price-alt") ? '<span class="price-alt">' + esc(card.querySelector(".price-alt").textContent) + "</span>" : "") +
       (card.querySelector(".price-may") ? '<span class="price-may">' + esc(card.querySelector(".price-may").textContent) + " · comprando con cuenta mayorista</span>" : "") +
       (sz ? '<div class="ficha__sz"><p>Talles</p>' + sz.outerHTML + '<p class="ficha__cm" aria-live="polite">' + cmText((sz.querySelector('[aria-pressed="true"]') || {}).textContent) + "</p></div>" : "") +
       (off ? '<p class="off-tag">No disponible por ahora. Escribinos y te avisamos cuando entre o si lo podemos conseguir.</p><div class="ficha__foot"><a class="btn" data-encargo href="' + esc(card.querySelector(".pedir").href) + '" target="_blank" rel="noopener">Encargalo por WhatsApp</a></div>' :

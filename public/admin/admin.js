@@ -84,7 +84,7 @@
     var html = header() + '<main class="wrap">' +
       '<div class="bar"><input type="search" id="q" placeholder="Buscar producto…" value="' + esc(query) + '" aria-label="Buscar producto">' +
       '<button class="btn btn--ghost" id="add" type="button">' + I.plus + 'Agregar producto</button>' + '</div>' + dolarBox() +
-      '<p class="help">Cambiá precios y prendé o apagá cada producto acá mismo, o tocá el lápiz para editar todo (fotos, stock por talle, marca, categoría). Para sumar uno nuevo, tocá <b>Agregar producto</b>.' +
+      '<p class="help">Cambiá precios y prendé o apagá cada producto acá mismo, o tocá el lápiz para editar todo (fotos, stock por talle, marca, categoría). Para sumar uno nuevo, tocá <b>Agregar producto</b>. El precio que pongas acá es el de transferencia y efectivo: en la página se muestra con un 8% más, que es lo que se paga con Mercado Pago.' +
       " Cada venta pagada descuenta el stock sola. Después tocá <b>Guardar cambios</b>: se ve en la página al instante. " +
       '<a href="/#catalogo" target="_blank" rel="noopener" style="color:var(--cyan)">Ver página</a> · ' + (me ? "Entraste como <b>" + esc(me) + "</b> · " : "") + '<a href="#" id="logout" style="color:var(--muted)">Salir</a></p>';
     var shown = 0;

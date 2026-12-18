@@ -2,7 +2,7 @@
 // Con la base D1, cada pedido queda como venta 'pendiente' (clientes / ventas / detalle_ventas).
 import { getMayorista } from "../../lib/auth.js";
 import { priceMayOrder, priceOrder, orderId, nextOpening, notifyAdmin, summary, money, json, SHOP } from "../../lib/shop.js";
-import { getCatalog } from "../../lib/catalog-store.js";
+import { getCatalog, lista } from "../../lib/catalog-store.js";
 import { dbCreateSale, dbSetSaleState, saleCode } from "../../lib/db.js";
 import { getSuspended, PAUSA_MSG } from "../../lib/suspend.js";
 
@@ -19,6 +19,10 @@ export async function onRequestPost({ request, env, waitUntil }) {
   try { order = priceOrder(body, await getCatalog(env)); } catch (e) { return json({ error: e.message }, 400); }
   const method = body.method === "efectivo" || body.method === "transferencia" ? body.method : "mp";
   if (method === "mp" && !env.MP_ACCESS_TOKEN) return json({ error: "El pago con Mercado Pago todavía no está configurado." }, 503);
+  if (method === "mp") { // Mercado Pago paga el precio de lista; transferencia y efectivo, el del panel.
+    order.lines.forEach((l) => { l.unit = lista(l.unit); });
+    order.total = order.lines.reduce((s, l) => s + l.unit * l.qty, 0);
+  }
 
   let ventaId = null;
   if (env.DB) {
