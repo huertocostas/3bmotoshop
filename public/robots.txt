@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
-Sitemap: https://3bmotoshop.pages.dev/sitemap.xml
+Sitemap: https://3bmotoshop.com.ar/sitemap.xml

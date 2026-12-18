@@ -9,7 +9,7 @@ import { execFileSync } from "child_process";
 const [, , src, tmp] = process.argv;
 const FF = process.env.FFMPEG || "ffmpeg";
 const treinta = JSON.parse(fs.readFileSync(src, "utf8"));
-const live = await (await fetch("https://3bmotoshop.pages.dev/")).text();
+const live = await (await fetch("https://3bmotoshop.com.ar/")).text();
 // id del producto e id de su foto actual, de cada tarjeta publicada
 const ours = [...live.matchAll(/<article class="prod"><div class="prod__img"[^>]*>(?:<img src="\/?(?:img\/p|media)\/([0-9a-z]+)-[^>]*>)?[\s\S]*?data-id="([0-9a-z]+)"/g)].map((m) => ({ img: m[1] || "", id: m[2] }));
 const key = (u) => path.basename(u).slice(0, 8);

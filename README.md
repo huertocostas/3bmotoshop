@@ -33,4 +33,4 @@ Los bindings están en `wrangler.toml`: `DB` (D1) y `DATA` (KV, fotos subidas de
 ## Desarrollo local
 `npm install` y `npm run dev` (Wrangler). Variables locales en `.dev.vars`.
 
-Publicado en https://3bmotoshop.pages.dev — cada push a `main` se publica solo.
+Publicado en https://3bmotoshop.com.ar (dominio en NIC a nombre del desarrollador, delegado a Cloudflare; 3bmotoshop.pages.dev redirige ahí) — cada push a `main` se publica solo.

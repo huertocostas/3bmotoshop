@@ -8,7 +8,7 @@ import html, re, sys, urllib.request
 from pathlib import Path
 import segno
 
-SITE = "https://3bmotoshop.pages.dev"
+SITE = "https://3bmotoshop.com.ar"
 out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
 
