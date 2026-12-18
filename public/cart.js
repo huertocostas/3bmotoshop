@@ -353,6 +353,23 @@
     sheet.style.setProperty("--fx", (from.left + from.width / 2 - to.left) + "px");
     sheet.style.setProperty("--fy", (from.top + from.height / 2 - to.top) + "px");
   }
+  // Compu: flechas sobre la foto (aparecen al pasar el mouse) para ver las otras fotos del casco sin abrir la ficha.
+  function cardFotos(box) {
+    return (box.getAttribute("data-fotos") || "").split(",").filter(Boolean).map(function (k) { return k.indexOf("/") > 0 ? "/" + k + "-480.webp" : "/img/g/" + k + "-480.webp"; });
+  }
+  if (matchMedia("(hover: hover)").matches) d.addEventListener("mouseover", function (ev) {
+    var box = ev.target.closest && ev.target.closest(".prod__img"); if (!box || box.querySelector(".pnav")) return;
+    var f = cardFotos(box); if (f.length < 2) return;
+    box.insertAdjacentHTML("beforeend", '<button type="button" class="pnav prev" data-pnav="-1" aria-label="Foto anterior">‹</button><button type="button" class="pnav next" data-pnav="1" aria-label="Foto siguiente">›</button>');
+    f.forEach(function (s) { new Image().src = s; }); // precarga para que el cambio sea instantáneo
+  });
+  d.addEventListener("click", function (ev) { // en captura: va antes que el clic que abre la ficha
+    var b = ev.target.closest && ev.target.closest("[data-pnav]"); if (!b) return;
+    ev.stopPropagation(); ev.preventDefault();
+    var box = b.closest(".prod__img"), img = box.querySelector("img"), f = cardFotos(box);
+    var i = ((+box.getAttribute("data-i") || 0) + +b.getAttribute("data-pnav") + f.length) % f.length;
+    box.setAttribute("data-i", i); img.srcset = f[i]; img.src = f[i];
+  }, true);
   d.addEventListener("click", function (ev) {
     var hit = !ev.target.closest(".add, .ask, .pedir, .sz") && ev.target.closest(".prod");
     if (hit) { ev.preventDefault(); return ficha(hit); }
