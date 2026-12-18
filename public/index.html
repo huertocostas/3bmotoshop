@@ -550,12 +550,6 @@ body{--bg-0:#2a3b57;--bg:#1f2d44;--card:#2a3b57;--raised:#34486a;--text:#f2f5f9;
 .alias .btn{min-height:36px;padding:6px 14px;font-size:var(--fs-sm)}
 .titular{margin-top:-4px;font-size:var(--fs-sm);color:var(--text-2)}
 .ahorro{margin:-6px 0 12px;font-size:var(--fs-sm);color:var(--accent);text-align:right;font-variant-numeric:tabular-nums}
-/* Flechas sobre la foto de cada casco (solo compu, aparecen al pasar el mouse). */
-.pnav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:36px;height:36px;border-radius:50%;border:0;background:var(--buy);color:#1f1200;font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity .15s;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-.pnav.prev{left:8px}.pnav.next{right:8px}
-.prod__img:hover .pnav,.pnav:focus-visible{opacity:1}
-@media (hover:none){.pnav{display:none}}
-@media (prefers-reduced-motion:reduce){.pnav{transition:none}}
 </style>
 </head>
 <body>
