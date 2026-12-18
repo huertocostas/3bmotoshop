@@ -523,16 +523,21 @@ body{--bg-0:#353c48;--bg:#2b313b;--card:#353c48;--raised:#404856;--text:#eef0f3;
 .ficha{border-color:var(--line)}
 /* Filas por marca (pedido del dueño: menos letras, más fotos). Cada marca es una fila de fotos que se desliza de costado. */
 .brands-list{display:grid;gap:12px}.brands-list>.brand{min-width:0}
-.brand__head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;cursor:default;min-height:0;padding:14px 16px 8px}.brand__head .rowarr{margin-left:auto}
+.brand__head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;cursor:default;min-height:0;padding:14px 16px 8px}
 .brand__head:hover{background:none}
 .brand__head h3{font-size:var(--fs-lg)}
 #catalogo .brand .grid{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;padding:4px 16px 16px;scrollbar-width:none;overscroll-behavior-x:contain}
 #catalogo .brand .grid::-webkit-scrollbar{display:none}
 #catalogo .brand .prod{flex:0 0 calc((100% - 40px) / 5.4);scroll-snap-align:start}
-.rowarr{display:flex;gap:8px}
-.rowarr button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line-2);background:var(--raised);color:var(--text);font:400 22px/1 var(--body);cursor:pointer}
-.rowarr button:hover{background:var(--bg)}
-@media (hover:none),(max-width:700px){.rowarr{display:none}}
+/* Flechas a los costados de la fila (pedido del dueño): aparecen al pasar el mouse y se ocultan al llegar al final. */
+.brow{position:relative}
+.rarr{position:absolute;top:34%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border-radius:50%;border:0;background:var(--buy);color:#1f1200;font:600 26px/1 var(--body);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45);opacity:0;transition:opacity .15s}
+.rarr:hover{background:var(--buy-2)}
+.rarr.prev{left:6px}.rarr.next{right:6px}
+.brand:hover .rarr,.rarr:focus-visible{opacity:1}
+.rarr[hidden]{display:none}
+@media (hover:none),(max-width:700px){.rarr{display:none}}
+@media (prefers-reduced-motion:reduce){.rarr{transition:none}}
 @media (max-width:1020px){#catalogo .brand .prod{flex-basis:calc((100% - 30px) / 4.4)}}
 @media (max-width:700px){#catalogo .brand .grid{gap:8px;padding:2px 12px 12px;scroll-padding-inline:12px}#catalogo .brand .prod{flex-basis:40%}.brand__head{padding:12px 12px 6px}}
 /* Color (pedido del dueño: confianza y ganas de comprar): azul marino suave de fondo y naranja solo en los botones de compra. */
@@ -810,6 +815,10 @@ try{navigator.sendBeacon?navigator.sendBeacon('/api/visita'):fetch('/api/visita'
 // Flechas de las filas por marca (en compu): corren la fila casi una pantalla.
 document.addEventListener('click',function(e){var b=e.target.closest('[data-row]');if(!b)return;var g=b.closest('.brand').querySelector('.grid');
   g.scrollBy({left:+b.dataset.row*g.clientWidth*.9,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+// Oculta la flecha del lado al que ya no se puede avanzar.
+function rowEnds(g){var p=g.parentNode,a=p.querySelector('.rarr.prev'),b=p.querySelector('.rarr.next');if(!a)return;a.hidden=g.scrollLeft<4;b.hidden=g.scrollLeft+g.clientWidth>=g.scrollWidth-4}
+document.querySelectorAll('#catalogo .brow .grid').forEach(function(g){rowEnds(g);g.addEventListener('scroll',function(){rowEnds(g)},{passive:true})});
+document.addEventListener('mouseover',function(e){var r=e.target.closest&&e.target.closest('.brow');if(r)rowEnds(r.querySelector('.grid'))});
 // Botones de marca (y cualquier link a #m-<marca>): abren esa marca antes de ir a ella.
 (function(){
   var d=document;function op(h){var b=/^#m-/.test(h)&&d.getElementById(h.slice(1));if(b&&b.tagName==='DETAILS')b.open=true}
