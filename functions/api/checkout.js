@@ -42,7 +42,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   }
   if (method === "transferencia") {
     waitUntil(notifyAdmin(env, `💸 *Pedido para pagar por transferencia* ${id}\n${summary(order)}\nEl cliente tiene que mandar el comprobante por WhatsApp. Cuando lo veas acreditado, marcá la venta como pagada en el panel.`));
-    return json({ ok: true, method: "transferencia", id, total: money(order.total), alias: SHOP.alias,
+    return json({ ok: true, method: "transferencia", id, total: money(order.total), alias: SHOP.alias, titular: SHOP.titular,
       whatsappText: `Hola! Hice el pedido ${id} en la web y transferí ${money(order.total)} al alias ${SHOP.alias}. Te mando el comprobante.\n${summary(order)}` });
   }
 
@@ -95,7 +95,7 @@ async function mayorista({ request, env, waitUntil, body }) {
   waitUntil(notifyAdmin(env, `📦 *Pedido mayorista* ${id}
 ${summary(order)}
 Pago: ${pagoTxt}`));
-  return json({ ok: true, method: "mayorista", id, total: money(order.total), pago: pagoTxt, whatsapp: SHOP.whatsappMayorista, alias: pago === "transferencia" ? SHOP.alias : null,
+  return json({ ok: true, method: "mayorista", id, total: money(order.total), pago: pagoTxt, whatsapp: SHOP.whatsappMayorista, alias: pago === "transferencia" ? SHOP.alias : null, titular: pago === "transferencia" ? SHOP.titular : null,
     whatsappText: `Hola! Hice el pedido mayorista ${id} en la web (pago: ${pagoTxt.toLowerCase()}${pago === "transferencia" ? `, alias ${SHOP.alias}; te mando el comprobante` : ""}).
 ${summary(order)}` });
 }

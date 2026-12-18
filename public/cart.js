@@ -242,8 +242,8 @@
       .catch(function () { state.busy = false; state.error = "Sin conexión. Probá de nuevo."; render(); });
   }
 
-  function aliasBox(a) {
-    return a ? '<p class="alias">Alias <strong>' + esc(a) + '</strong> <button type="button" class="btn btn--ghost" data-copy="' + esc(a) + '">Copiar</button></p>' : "";
+  function aliasBox(a, t) {
+    return a ? '<p class="alias">Alias <strong>' + esc(a) + '</strong> <button type="button" class="btn btn--ghost" data-copy="' + esc(a) + '">Copiar</button></p>' + (t ? '<p class="titular">A nombre de ' + esc(t) + "</p>" : "") : "";
   }
   d.addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-copy]"); if (!b) return;
@@ -253,7 +253,7 @@
     var r = state.result || {};
     if (r.method === "mayorista") {
       body.innerHTML = '<div class="done"><p class="mono kicker" style="justify-content:center">Pedido mayorista enviado</p><p class="big">Total ' + esc(r.total) + "</p>" +
-        "<p>Pago: " + esc(r.pago) + ". Te escribimos por WhatsApp para confirmar stock y coordinar el pago y la entrega.</p>" + (r.alias ? aliasBox(r.alias) + "<p>Cuando transfieras, mandanos el comprobante por WhatsApp.</p>" : "") + (r.id ? '<span class="code">' + esc(r.id) + "</span>" : "") + "</div>";
+        "<p>Pago: " + esc(r.pago) + ". Te escribimos por WhatsApp para confirmar stock y coordinar el pago y la entrega.</p>" + (r.alias ? aliasBox(r.alias, r.titular) + "<p>Cuando transfieras, mandanos el comprobante por WhatsApp.</p>" : "") + (r.id ? '<span class="code">' + esc(r.id) + "</span>" : "") + "</div>";
       foot.innerHTML = '<a class="btn pay" href="https://wa.me/' + esc(r.whatsapp) + "?text=" + encodeURIComponent(r.whatsappText || "") + '" target="_blank" rel="noopener">Avisar por WhatsApp</a>' +
         '<button class="btn btn--ghost pay" type="button" id="mayBack">Volver al carrito</button>';
       d.getElementById("mayBack").addEventListener("click", function () { state.view = "cart"; render(); });
@@ -268,7 +268,7 @@
       return;
     }
     if (r.method === "transferencia") {
-      body.innerHTML = '<div class="done"><p class="mono kicker" style="justify-content:center">Pedido recibido</p><p class="big">Transferí ' + esc(r.total) + "</p>" + aliasBox(r.alias) +
+      body.innerHTML = '<div class="done"><p class="mono kicker" style="justify-content:center">Pedido recibido</p><p class="big">Transferí ' + esc(r.total) + "</p>" + aliasBox(r.alias, r.titular) +
         "<p>Después mandanos el <strong>comprobante</strong> por WhatsApp con tu número de pedido. Cuando confirmemos el pago, preparamos tu pedido para el retiro o el envío.</p>" +
         '<span class="code">' + esc(r.id) + "</span></div>";
       foot.innerHTML = '<a class="btn pay" href="' + wa + '" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>';
