@@ -103,7 +103,7 @@
       opt("delivery", "envio", "Envío a domicilio", "A todo el país. El costo se coordina por WhatsApp") + "</fieldset>" +
       '<fieldset class="opts"><legend>Forma de pago</legend>' +
       opt("method", "mp", "Mercado Pago", "Entrando con tu cuenta de Mercado Pago: tarjeta en cuotas o dinero en cuenta") +
-      opt("method", "transferencia", "Transferencia", "Hacés el pedido y te pasamos el alias por WhatsApp") +
+      opt("method", "transferencia", "Transferencia", "Transferís al alias 3bmotoshop y nos mandás el comprobante por WhatsApp") +
       opt("method", "efectivo", "Efectivo en el local", "Reservás ahora y pagás cuando pasás a buscarlo") + "</fieldset>" + accept() + "</form>";
     body.innerHTML = h;
     var label = { mp: "Pagar con Mercado Pago", transferencia: "Hacer el pedido", efectivo: "Reservar y pagar en el local" }[state.method];
@@ -242,11 +242,18 @@
       .catch(function () { state.busy = false; state.error = "Sin conexión. Probá de nuevo."; render(); });
   }
 
+  function aliasBox(a) {
+    return a ? '<p class="alias">Alias <strong>' + esc(a) + '</strong> <button type="button" class="btn btn--ghost" data-copy="' + esc(a) + '">Copiar</button></p>' : "";
+  }
+  d.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-copy]"); if (!b) return;
+    (navigator.clipboard ? navigator.clipboard.writeText(b.getAttribute("data-copy")) : Promise.reject()).then(function () { b.textContent = "Copiado"; }, function () { b.textContent = "Mantené apretado para copiar"; });
+  });
   function renderDone() {
     var r = state.result || {};
     if (r.method === "mayorista") {
       body.innerHTML = '<div class="done"><p class="mono kicker" style="justify-content:center">Pedido mayorista enviado</p><p class="big">Total ' + esc(r.total) + "</p>" +
-        "<p>Pago: " + esc(r.pago) + ". Te escribimos por WhatsApp para confirmar stock y coordinar el pago y la entrega.</p>" + (r.id ? '<span class="code">' + esc(r.id) + "</span>" : "") + "</div>";
+        "<p>Pago: " + esc(r.pago) + ". Te escribimos por WhatsApp para confirmar stock y coordinar el pago y la entrega.</p>" + (r.alias ? aliasBox(r.alias) + "<p>Cuando transfieras, mandanos el comprobante por WhatsApp.</p>" : "") + (r.id ? '<span class="code">' + esc(r.id) + "</span>" : "") + "</div>";
       foot.innerHTML = '<a class="btn pay" href="https://wa.me/' + esc(r.whatsapp) + "?text=" + encodeURIComponent(r.whatsappText || "") + '" target="_blank" rel="noopener">Avisar por WhatsApp</a>' +
         '<button class="btn btn--ghost pay" type="button" id="mayBack">Volver al carrito</button>';
       d.getElementById("mayBack").addEventListener("click", function () { state.view = "cart"; render(); });
@@ -261,10 +268,10 @@
       return;
     }
     if (r.method === "transferencia") {
-      body.innerHTML = '<div class="done"><p class="mono kicker" style="justify-content:center">Pedido recibido</p><p class="big">Total ' + esc(r.total) + "</p>" +
-        "<p>Escribinos por WhatsApp y te pasamos el alias para transferir. Cuando se acredite, preparamos tu pedido para el retiro o el envío.</p>" +
+      body.innerHTML = '<div class="done"><p class="mono kicker" style="justify-content:center">Pedido recibido</p><p class="big">Transferí ' + esc(r.total) + "</p>" + aliasBox(r.alias) +
+        "<p>Después mandanos el <strong>comprobante</strong> por WhatsApp con tu número de pedido. Cuando confirmemos el pago, preparamos tu pedido para el retiro o el envío.</p>" +
         '<span class="code">' + esc(r.id) + "</span></div>";
-      foot.innerHTML = '<a class="btn pay" href="' + wa + '" target="_blank" rel="noopener">Pedir el alias por WhatsApp</a>';
+      foot.innerHTML = '<a class="btn pay" href="' + wa + '" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>';
       return;
     }
     var map = { ok: ["Pago aprobado", "Ya recibimos tu pago. Te escribimos por WhatsApp para coordinar el retiro o el envío."],

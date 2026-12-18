@@ -355,7 +355,7 @@
     }
     if (report.error) { app.innerHTML = html + '<p class="empty">' + esc(report.error) + "</p></main>"; return; }
     html += '<div class="bar"><button class="btn" type="button" id="vlocal">' + I.plus + 'Registrar venta en el local</button></div>';
-    html += '<p class="help">Los pagos con Mercado Pago se marcan solos. Las reservas en efectivo marcalas como pagadas cuando las cobres: ahí se descuenta el stock. Cancelar una venta pagada devuelve el stock.</p>';
+    html += '<p class="help">Los pagos con Mercado Pago se marcan solos. Las reservas en efectivo marcalas como pagadas cuando las cobres, y las transferencias cuando te llegue el comprobante y veas la plata acreditada en tu cuenta: ahí se descuenta el stock. Cancelar una venta pagada devuelve el stock.</p>';
     var vi = report.visitas;
     if (vi) {
       var max = Math.max.apply(null, vi.dias.map(function (x) { return x.n; }).concat(1));

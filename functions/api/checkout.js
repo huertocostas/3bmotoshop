@@ -41,9 +41,9 @@ export async function onRequestPost({ request, env, waitUntil }) {
       whatsappText: `Hola! Hice la reserva ${id} en la web para pagar en efectivo.\n${summary(order)}` });
   }
   if (method === "transferencia") {
-    waitUntil(notifyAdmin(env, `💸 *Pedido para pagar por transferencia* ${id}\n${summary(order)}\nPasale el alias por WhatsApp.`));
-    return json({ ok: true, method: "transferencia", id, total: money(order.total),
-      whatsappText: `Hola! Hice el pedido ${id} en la web para pagar por transferencia. ¿Me pasás el alias?\n${summary(order)}` });
+    waitUntil(notifyAdmin(env, `💸 *Pedido para pagar por transferencia* ${id}\n${summary(order)}\nEl cliente tiene que mandar el comprobante por WhatsApp. Cuando lo veas acreditado, marcá la venta como pagada en el panel.`));
+    return json({ ok: true, method: "transferencia", id, total: money(order.total), alias: SHOP.alias,
+      whatsappText: `Hola! Hice el pedido ${id} en la web y transferí ${money(order.total)} al alias ${SHOP.alias}. Te mando el comprobante.\n${summary(order)}` });
   }
 
   const pref = {
@@ -95,7 +95,7 @@ async function mayorista({ request, env, waitUntil, body }) {
   waitUntil(notifyAdmin(env, `📦 *Pedido mayorista* ${id}
 ${summary(order)}
 Pago: ${pagoTxt}`));
-  return json({ ok: true, method: "mayorista", id, total: money(order.total), pago: pagoTxt, whatsapp: SHOP.whatsappMayorista,
-    whatsappText: `Hola! Hice el pedido mayorista ${id} en la web (pago: ${pagoTxt.toLowerCase()}).
+  return json({ ok: true, method: "mayorista", id, total: money(order.total), pago: pagoTxt, whatsapp: SHOP.whatsappMayorista, alias: pago === "transferencia" ? SHOP.alias : null,
+    whatsappText: `Hola! Hice el pedido mayorista ${id} en la web (pago: ${pagoTxt.toLowerCase()}${pago === "transferencia" ? `, alias ${SHOP.alias}; te mando el comprobante` : ""}).
 ${summary(order)}` });
 }
