@@ -17,12 +17,13 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
   let order;
   try { order = priceOrder(body, await getCatalog(env)); } catch (e) { return json({ error: e.message }, 400); }
-  const method = body.method === "efectivo" ? "efectivo" : "mp";
+  const method = body.method === "efectivo" || body.method === "transferencia" ? body.method : "mp";
   if (method === "mp" && !env.MP_ACCESS_TOKEN) return json({ error: "El pago con Mercado Pago todavía no está configurado." }, 503);
 
   let ventaId = null;
   if (env.DB) {
-    try { ventaId = await dbCreateSale(env.DB, order, method); }
+    // Transferencia: como en mayoristas, metodo 'efectivo' (pago fuera de la web) y pago = 'transferencia'.
+    try { ventaId = await dbCreateSale(env.DB, order, method === "mp" ? "mp" : "efectivo", method === "transferencia" ? { pago: "transferencia" } : undefined); }
     catch (e) { console.error("venta", e); return json({ error: "No se pudo registrar el pedido. Probá de nuevo o escribinos por WhatsApp." }, 500); }
   }
   const id = ventaId ? saleCode(ventaId) : orderId();
@@ -34,6 +35,11 @@ export async function onRequestPost({ request, env, waitUntil }) {
     waitUntil(notifyAdmin(env, text));
     return json({ ok: true, method: "efectivo", id, total: money(order.total), when: when.text, address: SHOP.address,
       whatsappText: `Hola! Hice la reserva ${id} en la web para pagar en efectivo.\n${summary(order)}` });
+  }
+  if (method === "transferencia") {
+    waitUntil(notifyAdmin(env, `💸 *Pedido para pagar por transferencia* ${id}\n${summary(order)}\nPasale el alias por WhatsApp.`));
+    return json({ ok: true, method: "transferencia", id, total: money(order.total),
+      whatsappText: `Hola! Hice el pedido ${id} en la web para pagar por transferencia. ¿Me pasás el alias?\n${summary(order)}` });
   }
 
   const pref = {

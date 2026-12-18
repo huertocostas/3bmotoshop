@@ -99,9 +99,10 @@
       opt("delivery", "envio", "Envío a domicilio", "A todo el país. El costo se coordina por WhatsApp") + "</fieldset>" +
       '<fieldset class="opts"><legend>Forma de pago</legend>' +
       opt("method", "mp", "Mercado Pago", "Entrando con tu cuenta de Mercado Pago: tarjeta en cuotas o dinero en cuenta") +
+      opt("method", "transferencia", "Transferencia", "Hacés el pedido y te pasamos el alias por WhatsApp") +
       opt("method", "efectivo", "Efectivo en el local", "Reservás ahora y pagás cuando pasás a buscarlo") + "</fieldset>" + accept() + "</form>";
     body.innerHTML = h;
-    var label = state.method === "mp" ? "Pagar con Mercado Pago" : "Reservar y pagar en el local";
+    var label = { mp: "Pagar con Mercado Pago", transferencia: "Hacer el pedido", efectivo: "Reservar y pagar en el local" }[state.method];
     foot.innerHTML = '<div class="total"><span>Total</span><b>' + money(total()) + "</b></div>" +
       '<button class="btn pay" type="button" id="payBtn"' + (state.busy ? " disabled" : "") + ">" + (state.busy ? "Procesando…" : label) + "</button>" +
       (state.error ? '<p class="err" role="alert">' + esc(state.error) + "</p>" : "");
@@ -252,6 +253,13 @@
         "<p>Pasá por <strong>" + esc(r.address) + "</strong> y pagás en efectivo al retirar.</p><p>Total: <strong>" + esc(r.total) + "</strong></p>" +
         '<span class="code">' + esc(r.id) + '</span><p style="font-size:var(--fs-sm)">Mostrá este número de pedido en el local.</p></div>';
       foot.innerHTML = '<a class="btn pay" href="' + wa + '" target="_blank" rel="noopener">Avisar por WhatsApp</a>';
+      return;
+    }
+    if (r.method === "transferencia") {
+      body.innerHTML = '<div class="done"><p class="mono kicker" style="justify-content:center">Pedido recibido</p><p class="big">Total ' + esc(r.total) + "</p>" +
+        "<p>Escribinos por WhatsApp y te pasamos el alias para transferir. Cuando se acredite, preparamos tu pedido para el retiro o el envío.</p>" +
+        '<span class="code">' + esc(r.id) + "</span></div>";
+      foot.innerHTML = '<a class="btn pay" href="' + wa + '" target="_blank" rel="noopener">Pedir el alias por WhatsApp</a>';
       return;
     }
     var map = { ok: ["Pago aprobado", "Ya recibimos tu pago. Te escribimos por WhatsApp para coordinar el retiro o el envío."],
