@@ -2,7 +2,7 @@
 (function () {
   var TALLES = ["XS", "S", "M", "L", "XL", "XXL"], UNICO = "Único", CATS = ["Integral", "Modular", "Cross", "Accesorios"];
   var app = document.getElementById("app");
-  var sys = null, cat = null, version = 0, dirty = false, query = "", saving = false, tab = "cat", report = null, mays = null, stats = null, statsDias = 30;
+  var sys = null, cat = null, orig = [], version = 0, dirty = false, query = "", saving = false, tab = "cat", report = null, mays = null, stats = null, statsDias = 30;
   // "admin": todo. "local" (dueño del local): solo disponibilidad, precio y stock; el servidor ignora el resto.
   var role = "admin", me = "", users = null, mlog = null, mlogUser = "", mlogBusy = false;
   var SV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
@@ -53,6 +53,7 @@
       if (r._status === 401) return showLogin();
       if (!r.products) return showLogin(r.error || "No se pudo cargar el catálogo.");
       cat = { brands: r.brands.slice(), products: r.products.map(function (p) { return Object.assign({}, p); }), dolar: r.dolar || null, dolarFecha: r.dolarFecha || null };
+      orig = JSON.parse(JSON.stringify(r.products)); // cómo estaba al cargar: para saber qué cambió el dueño
       version = r.version; role = r.role || "admin"; me = r.user || ""; if (role !== "admin" && tab === "users") tab = "cat"; dirty = false; render();
     });
   }
@@ -655,11 +656,30 @@
     });
   }
 
-  function save() {
+  // Si el catálogo cambió en el servidor mientras se editaba (una venta que descontó stock, otro usuario), se toma lo nuevo
+  // y se le vuelven a aplicar solo los campos que cambió el dueño acá, en vez de pedirle que recargue y pierda lo que cargó.
+  function rebase(local, base, fresh) {
+    var same = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
+    var byId = function (list) { var m = {}; list.forEach(function (p) { m[p.id] = p; }); return m; };
+    var o = byId(base), f = byId(fresh), l = byId(local);
+    var out = local.map(function (p) {
+      if (!o[p.id] || !f[p.id]) return p; // nuevo acá, o borrado en el servidor: queda como está acá
+      var q = Object.assign({}, f[p.id]);
+      Object.keys(p).forEach(function (k) { if (!same(p[k], o[p.id][k])) q[k] = p[k]; });
+      return q;
+    });
+    return out.concat(fresh.filter(function (p) { return !o[p.id] && !l[p.id]; })); // agregados por otro usuario
+  }
+  function save(retried) {
     saving = true; status();
     api("/api/admin/catalog", { method: "PUT", json: { version: version, catalog: cat } }).then(function (r) {
       saving = false;
-      if (r.ok) { version = r.version; dirty = false; status(); toast("Guardado ✓ Ya se ve en la página."); return; }
+      if (r.ok) { version = r.version; orig = JSON.parse(JSON.stringify(cat.products)); dirty = false; status(); toast("Guardado ✓ Ya se ve en la página."); return; }
+      if (r._status === 409 && !retried) return api("/api/admin/catalog").then(function (n) {
+        if (!n.products) { status(); return alert(r.error); }
+        cat.products = rebase(cat.products, orig, n.products); orig = JSON.parse(JSON.stringify(n.products));
+        cat.dolar = n.dolar || null; cat.dolarFecha = n.dolarFecha || null; version = n.version; render(); save(true);
+      });
       if (r._status === 401) { status(); return alert("Se cerró la sesión. Copiá tus cambios y volvé a entrar."); }
       status(); alert(r.error || "No se pudo guardar.");
     }).catch(function () { saving = false; status(); alert("Sin conexión. Probá de nuevo."); });
