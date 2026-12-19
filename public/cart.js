@@ -17,9 +17,11 @@
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   // l.price es el precio del panel. Con Mercado Pago se paga el de lista (+8%); con transferencia o efectivo, el del panel.
   function lista(n) { return Math.round(n * 1.08 / 100) * 100; }
-  function unit(l) { return state.method === "mp" ? lista(l.price) : l.price; }
+  // Con 2 visores (l.vis === 2) el precio del panel es l.v2; el stock es el mismo.
+  function base(l) { return l.vis === 2 && l.v2 ? l.v2 : l.price; }
+  function unit(l) { return state.method === "mp" ? lista(base(l)) : base(l); }
   function total() { return cart.reduce(function (s, l) { return s + unit(l) * l.qty; }, 0); }
-  function ahorro() { return cart.reduce(function (s, l) { return s + (lista(l.price) - l.price) * l.qty; }, 0); }
+  function ahorro() { return cart.reduce(function (s, l) { return s + (lista(base(l)) - base(l)) * l.qty; }, 0); }
   function units() { return cart.reduce(function (s, l) { return s + l.qty; }, 0); }
 
   function badge() {
@@ -40,6 +42,23 @@
     });
     var cm = sheet.open && sheet.querySelector(".ficha__cm"); if (cm) cm.textContent = cmText(on ? txt : "");
   });
+  // 1 o 2 visores: siempre queda uno elegido; en la ficha el precio cambia con la opción.
+  d.addEventListener("click", function (ev) {
+    var t = ev.target.closest(".vis button"); if (!t) return;
+    var card = t.closest(".prod") || fichaCard; if (!card) return;
+    var v = t.getAttribute("data-vis");
+    [card.querySelector(".vis"), sheet.open && sheet.querySelector(".vis")].forEach(function (g) {
+      if (g) g.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-vis") === v ? "true" : "false"); });
+    });
+    if (sheet.open) fichaPrice(card);
+  });
+  function visOf(card) { var b = card.querySelector('.vis [aria-pressed="true"]'); return b && b.getAttribute("data-vis") === "2" ? 2 : 1; }
+  function fichaPrice(card) {
+    var p = visOf(card) === 2 ? +card.getAttribute("data-v2") : +card.getAttribute("data-base"), a = sheet.querySelector(".price"), b = sheet.querySelector(".price-alt");
+    if (!p) return;
+    if (a) a.textContent = money(lista(p));
+    if (b) b.textContent = money(p) + " con transferencia o efectivo";
+  }
 
   // Botones "Agregar" del catálogo
   d.addEventListener("click", function (ev) {
@@ -47,10 +66,10 @@
     var card = b.closest(".prod"), id = b.getAttribute("data-id");
     var price = +card.getAttribute("data-base") || parseInt(card.querySelector(".price").textContent.replace(/\D/g, ""), 10);
     var sz = b.getAttribute("data-sizes") || "", needsSize = sz !== "";
-    var pick = card.querySelector('.sz [aria-pressed="true"]'), talle = pick ? pick.textContent : "";
-    var ex = cart.find(function (l) { return l.id === id && l.talle === talle; });
+    var pick = card.querySelector('.sz [aria-pressed="true"]'), talle = pick ? pick.textContent : "", vis = visOf(card), v2 = +card.getAttribute("data-v2") || 0;
+    var ex = cart.find(function (l) { return l.id === id && l.talle === talle && (l.vis || 1) === vis; });
     if (ex) ex.qty = Math.min(10, ex.qty + 1);
-    else cart.push({ key: id + "-" + Date.now(), id: id, name: card.querySelector("h4").textContent, thumb: (card.querySelector(".prod__img img") || {}).getAttribute ? card.querySelector(".prod__img img").getAttribute("srcset").split(" ")[0] : "", price: price, may: +card.getAttribute("data-pmay") || 0, qty: 1, s: needsSize, sizes: needsSize ? sz.split(",") : [], talle: talle });
+    else cart.push({ key: id + "-" + Date.now(), id: id, name: card.querySelector("h4").textContent, thumb: (card.querySelector(".prod__img img") || {}).getAttribute ? card.querySelector(".prod__img img").getAttribute("srcset").split(" ")[0] : "", price: price, may: +card.getAttribute("data-pmay") || 0, qty: 1, s: needsSize, sizes: needsSize ? sz.split(",") : [], talle: talle, v2: v2, vis: vis });
     save(); badge();
     b.classList.add("is-added"); b.textContent = "Agregado";
     setTimeout(function () { b.classList.remove("is-added"); b.textContent = "Agregar"; }, 1400);
@@ -70,14 +89,15 @@
       "<span><b>Comprar como mayorista</b><small>Para comercios y revendedores, con cuenta aprobada</small></span></label>";
   }
   function mayPrice(l) {
-    if (l.may) return l.may;
-    var c = d.querySelector('.prod[data-id="' + l.id + '"]'); return c ? +c.getAttribute("data-pmay") || 0 : 0;
+    var c = d.querySelector('.prod[data-id="' + l.id + '"]'), m = l.may || (c ? +c.getAttribute("data-pmay") || 0 : 0);
+    return m && l.vis === 2 && l.v2 ? m + l.v2 - l.price : m; // el visor extra suma lo mismo que en el precio minorista
   }
   function linesHtml() {
     return cart.map(function (l, i) {
       var sel = l.s ? '<select data-i="' + i + '" class="' + (l.talle ? "" : "need") + '" aria-label="Talle de ' + esc(l.name) + '"><option value="">Elegí talle</option>' +
         (l.sizes && l.sizes.length ? l.sizes : TALLES).map(function (t) { return '<option' + (l.talle === t ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select>" : "";
-      return '<div class="line"><img src="' + esc((l.thumb || "img/p/" + l.id + "-320.webp").replace(/^(?!\/|https?:)/, "/")) + '" alt="" width="64" height="80"><div><h4>' + esc(l.name) + '</h4><div class="lp">' + (state.may ? (mayPrice(l) ? money(mayPrice(l)) + ' <span class="tachado">' + money(lista(l.price)) + "</span>" : '<span class="err">Sin precio mayorista</span>') : money(unit(l))) + "</div>" + sel + "</div>" +
+      if (l.v2) sel += '<select data-vis="' + i + '" aria-label="Visores de ' + esc(l.name) + '"><option value="1">1 visor</option><option value="2"' + (l.vis === 2 ? " selected" : "") + ">2 visores</option></select>";
+      return '<div class="line"><img src="' + esc((l.thumb || "img/p/" + l.id + "-320.webp").replace(/^(?!\/|https?:)/, "/")) + '" alt="" width="64" height="80"><div><h4>' + esc(l.name) + '</h4><div class="lp">' + (state.may ? (mayPrice(l) ? money(mayPrice(l)) + ' <span class="tachado">' + money(lista(base(l))) + "</span>" : '<span class="err">Sin precio mayorista</span>') : money(unit(l))) + "</div>" + sel + "</div>" +
         '<div class="qty"><button type="button" data-q="-1" data-i="' + i + '" aria-label="Quitar uno">−</button><span>' + l.qty + '</span><button type="button" data-q="1" data-i="' + i + '" aria-label="Agregar uno">+</button></div></div>';
     }).join("");
   }
@@ -177,7 +197,7 @@
     if (miss) return fail('Elegí el talle de "' + miss.name + '".');
     if (!state.accept) return fail(NEED_ACCEPT);
     state.busy = true; render();
-    post("/api/checkout", { mayorista: true, items: cart.map(function (l) { return { id: l.id, qty: l.qty, talle: l.talle }; }), delivery: state.delivery, method: state.maypago, accept: true }).then(function (r) {
+    post("/api/checkout", { mayorista: true, items: cart.map(function (l) { return { id: l.id, qty: l.qty, talle: l.talle, visores: l.vis || 1 }; }), delivery: state.delivery, method: state.maypago, accept: true }).then(function (r) {
       if (!r.ok) { if (r.j.error && /Entrá con tu cuenta/.test(r.j.error)) mayUser = null; return fail(r.j.error || "No se pudo enviar el pedido."); }
       state.busy = false; state.result = r.j; state.view = "done"; cart = []; save(); badge(); render();
     }).catch(function () { fail("Sin conexión. Probá de nuevo."); });
@@ -215,6 +235,7 @@
   body.addEventListener("change", function (ev) {
     var t = ev.target;
     if (t.matches("select[data-i]")) { cart[+t.getAttribute("data-i")].talle = t.value; t.classList.toggle("need", !t.value); save(); }
+    if (t.matches("select[data-vis]")) { cart[+t.getAttribute("data-vis")].vis = +t.value; save(); render(); }
     if (t.name === "delivery" || t.name === "method" || t.name === "maypago") { state[t.name] = t.value; render(); }
     if (t.name === "accept") state.accept = t.checked;
   });
@@ -231,7 +252,7 @@
     var hp = d.querySelector('#coForm [name="website"]');
     fetch("/api/checkout", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ items: cart.map(function (l) { return { id: l.id, qty: l.qty, talle: l.talle }; }), customer: state.customer, delivery: state.delivery, method: state.method, accept: true, website: hp ? hp.value : "" })
+      body: JSON.stringify({ items: cart.map(function (l) { return { id: l.id, qty: l.qty, talle: l.talle, visores: l.vis || 1 }; }), customer: state.customer, delivery: state.delivery, method: state.method, accept: true, website: hp ? hp.value : "" })
     }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
         state.busy = false;
@@ -313,7 +334,7 @@
   function ficha(card, noPush) {
     fichaCard = card;
     var box = card.querySelector(".prod__img"), img = box.querySelector("img"), name = card.querySelector("h4").textContent;
-    var desc = card.querySelector(".prod__body p"), sz = card.querySelector(".sz"), ask = card.querySelector(".ask");
+    var desc = card.querySelector(".prod__body p"), sz = card.querySelector(".sz"), vis = card.querySelector(".vis"), ask = card.querySelector(".ask");
     var brand = card.closest(".brand"), id = card.getAttribute("data-id"), off = card.classList.contains("prod--off");
     var fotos = (box.getAttribute("data-fotos") || "").split(",").filter(Boolean).map(function (k) {
       if (k.indexOf("/") > 0) return { src: "/" + k + "-480.webp", set: "", th: "/" + k + "-320.webp" }; // foto de la web (img/p o media del panel)
@@ -333,6 +354,7 @@
       (card.querySelector(".price-alt") ? '<span class="price-alt">' + esc(card.querySelector(".price-alt").textContent) + "</span>" : "") +
       (card.querySelector(".price-may") ? '<span class="price-may">' + esc(card.querySelector(".price-may").textContent) + " · comprando con cuenta mayorista</span>" : "") +
       (sz ? '<div class="ficha__sz"><p>Talles</p>' + sz.outerHTML + '<p class="ficha__cm" aria-live="polite">' + cmText((sz.querySelector('[aria-pressed="true"]') || {}).textContent) + "</p></div>" : "") +
+      (vis ? '<div class="ficha__sz"><p>Visores</p>' + vis.outerHTML + "</div>" : "") +
       (off ? '<p class="off-tag">No disponible por ahora. Escribinos y te avisamos cuando entre o si lo podemos conseguir.</p><div class="ficha__foot"><a class="btn" data-encargo href="' + esc(card.querySelector(".pedir").href) + '" target="_blank" rel="noopener">Encargalo por WhatsApp</a></div>' :
       '<div class="ficha__foot"><button class="btn" type="button" data-fadd>Agregar al carrito</button>' +
       (ask ? '<a class="btn btn--ghost" href="' + esc(ask.href) + '" target="_blank" rel="noopener">Consultar por WhatsApp</a>' : "") + "</div>") +
@@ -343,6 +365,7 @@
       sheet.querySelectorAll("[data-th]").forEach(function (b) { b.toggleAttribute("aria-current", +b.getAttribute("data-th") === i); });
     }, { passive: true });
     if (!sheet.open) sheet.showModal();
+    if (vis) fichaPrice(card);
     ping(id, "vista");
     sheet.scrollTop = 0;
     // El botón Atrás del celular cierra la página del producto, y el enlace con #p-<id> se puede compartir

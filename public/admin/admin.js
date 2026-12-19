@@ -385,6 +385,7 @@
       var items = v.items.map(function (i) { return i.cantidad + "× " + esc(i.nombre) + (i.talle && i.talle !== UNICO ? " · " + esc(i.talle) : ""); }).join("<br>");
       var acts = (v.estado !== "pagada" ? '<button class="btn" type="button" data-venta="' + v.id_venta + '" data-estado="pagada">Marcar pagada</button>' : "") +
         (v.estado !== "cancelada" ? '<button class="btn btn--ghost" type="button" data-venta="' + v.id_venta + '" data-estado="cancelada">Cancelar</button>' : "");
+      if (v.nota) items += '<br><b>' + esc(v.nota) + "</b>";
       html += '<div class="venta"><div class="vh"><b>' + esc(v.codigo) + '</b><span class="badge ' + v.estado + '">' + ESTADO[v.estado] + '</span><span class="meta">' + fecha(v.fecha_venta) + " · " +
         (v.canal === "local" ? "En el local" + (v.mayorista ? " · Mayorista" : "") + " · " + (PAGO[v.pago] || "Efectivo") : (v.mayorista ? "Mayorista · " + (v.pago === "transferencia" ? "Transferencia" : "Efectivo") : v.pago === "transferencia" ? "Transferencia" : v.metodo === "efectivo" ? "Efectivo" : "Mercado Pago") + " · " + (v.entrega === "envio" ? "Envío" : "Retiro")) + '</span><b class="tot">' + money(v.total) + "</b></div>" +
         '<div class="vb"><div>' + items + '</div><div class="meta">' + esc(v.cliente) + (/^\d/.test(v.dni) ? " · DNI " + esc(v.dni) : "") + (v.telefono ? ' · <a href="https://wa.me/' + esc(String(v.telefono).replace(/\D/g, "")) + '" target="_blank" rel="noopener">' + esc(v.telefono) + "</a>" : "") + (v.pago_mp ? " · Pago MP #" + esc(v.pago_mp) : "") + "</div></div>" +
@@ -563,6 +564,7 @@
       '<div class="xfotos"><p>Más fotos (hasta 4)</p><div id="xf"></div><label class="btn btn--ghost" id="xadd">Agregar fotos<input type="file" id="xfile" accept="image/*" multiple hidden></label><small id="xmsg"></small></div>' +
       '<div class="two"><label>Marca<select name="brand">' + opts + '</select></label>' + (cat.dolar ? '<label>Precio (US$)<input type="text" name="usd" inputmode="decimal" required value="' + fmtU(p.usd) + '"></label>' : '<label>Precio ($)<input type="text" name="price" inputmode="numeric" required data-money value="' + (p.price ? fmtN(p.price) : "") + '"></label>') + '</div>' +
       '<label>' + (cat.dolar ? 'Precio mayorista (US$)<input type="text" name="mayusd" inputmode="decimal" value="' + fmtU(p.mayUsd) + '">' : 'Precio mayorista ($)<input type="text" name="may" inputmode="numeric" data-money value="' + (p.may ? fmtN(p.may) : "") + '">') + '<small style="color:var(--muted)">Vacío = sin precio mayorista</small></label>' +
+      '<label>' + (cat.dolar ? 'Precio con 2 visores (US$)<input type="text" name="v2usd" inputmode="decimal" value="' + fmtU(p.v2Usd) + '">' : 'Precio con 2 visores ($)<input type="text" name="v2" inputmode="numeric" data-money value="' + (p.v2 ? fmtN(p.v2) : "") + '">') + '<small style="color:var(--muted)">Para cascos que se venden con 1 o 2 visores, como los LS2 Cosmos. Es el mismo stock. Vacío = solo con 1 visor</small></label>' +
       '<label id="nbw" hidden>Nombre de la nueva marca<input type="text" name="newbrand" maxlength="40"></label>' +
       '<label>Categoría<select name="categoria">' + cats.map(function (c) { return "<option" + (c === p.categoria ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select></label>" +
       '<label>Nombre<input type="text" name="name" maxlength="100" required value="' + esc(p.name) + '"></label>' +
@@ -612,6 +614,7 @@
       p.brand = brand; p.name = f.name.value.trim(); p.desc = f.desc.value.trim(); p.price = price; p.active = f.active.checked;
       p.categoria = f.categoria.value;
       if (cat.dolar) { p.mayUsd = usdNum(f.mayusd.value) || null; p.may = p.mayUsd ? pesos(p.mayUsd, cat.dolar) : null; } else p.may = digits(f.may.value) || null;
+      if (cat.dolar) { p.v2Usd = usdNum(f.v2usd.value) || null; p.v2 = p.v2Usd ? pesos(p.v2Usd, cat.dolar) : null; } else p.v2 = digits(f.v2.value) || null;
       var n = function (el) { return Math.max(0, Math.min(9999, Math.round(Number(el.value) || 0))); };
       if (f.nosize.checked) { p.stock = {}; p.stock[UNICO] = n(f.sz_unico); p.sizes = null; }
       else { p.stock = {}; TALLES.forEach(function (t) { p.stock[t] = n(f["sz_" + t]); }); p.sizes = TALLES.filter(function (t) { return p.stock[t] > 0; }); }
