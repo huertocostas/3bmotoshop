@@ -26,7 +26,8 @@
     var u = [];
     cart.forEach(function (l) {
       if (!l.brand) { var c = d.querySelector('.prod[data-id="' + l.id + '"]'), b = c && c.closest(".brand"); l.brand = b ? b.querySelector("h3").textContent : ""; } // carritos de antes de la promo
-      if (l.s && PROMO.marcas.indexOf(l.brand) >= 0) for (var k = 0; k < l.qty; k++) u.push(base(l)); });
+      // los FXX rebatibles no entran en la promo
+      if (l.s && PROMO.marcas.indexOf(l.brand) >= 0 && !(l.brand === "FXX" && /rebatible/i.test(l.name))) for (var k = 0; k < l.qty; k++) u.push(base(l)); });
     u.sort(function (a, b) { return b - a; });
     for (var k = 0, d = 0; k + 1 < u.length && u[k] + u[k + 1] > PROMO.par; k += 2) d += u[k] + u[k + 1] - PROMO.par;
     return d;

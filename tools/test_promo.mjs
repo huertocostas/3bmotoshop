@@ -19,6 +19,9 @@ assert.equal(s.total, 477000);
 assert.equal(run(L("FXX", 177000, 1)).total, 177000);
 assert.equal(run(L("FXX", 177000, 1), L("LS2 COSMOS", 289600, 1)).total, 466600);
 assert.equal(run(L("FXX", 177000, 1), L("FXX", 29900, 1, null)).total, 206900);
+// FXX rebatible no entra; HRO rebatible sí.
+assert.equal(aplicarPromo({ lines: [{ ...L("FXX", 177000, 1) }, { ...L("FXX", 179100, 1), name: "FXX rebatible negro mate" }] }).total, 356100);
+assert.equal(aplicarPromo({ lines: [{ ...L("FXX", 177000, 1) }, { ...L("HRO", 197700, 1), name: "HRO casco rebatible rojo azul" }] }).total, 300000);
 // Un par que ya sale menos de $300.000 queda como está.
 assert.equal(run(L("FXX", 140000, 2)).total, 280000);
 console.log("promo ok");
