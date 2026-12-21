@@ -20,7 +20,18 @@
   // Con 2 visores (l.vis === 2) el precio del panel es l.v2; el stock es el mismo.
   function base(l) { return l.vis === 2 && l.v2 ? l.v2 : l.price; }
   function unit(l) { return state.method === "mp" ? lista(base(l)) : base(l); }
-  function total() { return cart.reduce(function (s, l) { return s + unit(l) * l.qty; }, 0); }
+  // Promo 2 cascos por $300.000 en FXX y HRO, solo con efectivo o transferencia (misma cuenta que aplicarPromo en lib/shop.js).
+  var PROMO = { marcas: ["FXX", "HRO"], par: 300000 };
+  function promoDesc() {
+    var u = [];
+    cart.forEach(function (l) {
+      if (!l.brand) { var c = d.querySelector('.prod[data-id="' + l.id + '"]'), b = c && c.closest(".brand"); l.brand = b ? b.querySelector("h3").textContent : ""; } // carritos de antes de la promo
+      if (l.s && PROMO.marcas.indexOf(l.brand) >= 0) for (var k = 0; k < l.qty; k++) u.push(base(l)); });
+    u.sort(function (a, b) { return b - a; });
+    for (var k = 0, d = 0; k + 1 < u.length && u[k] + u[k + 1] > PROMO.par; k += 2) d += u[k] + u[k + 1] - PROMO.par;
+    return d;
+  }
+  function total() { return cart.reduce(function (s, l) { return s + unit(l) * l.qty; }, 0) - (state.method === "mp" ? 0 : promoDesc()); }
   function ahorro() { return cart.reduce(function (s, l) { return s + (lista(base(l)) - base(l)) * l.qty; }, 0); }
   function units() { return cart.reduce(function (s, l) { return s + l.qty; }, 0); }
 
@@ -69,7 +80,7 @@
     var pick = card.querySelector('.sz [aria-pressed="true"]'), talle = pick ? pick.textContent : "", vis = visOf(card), v2 = +card.getAttribute("data-v2") || 0;
     var ex = cart.find(function (l) { return l.id === id && l.talle === talle && (l.vis || 1) === vis; });
     if (ex) ex.qty = Math.min(10, ex.qty + 1);
-    else cart.push({ key: id + "-" + Date.now(), id: id, name: card.querySelector("h4").textContent, thumb: (card.querySelector(".prod__img img") || {}).getAttribute ? card.querySelector(".prod__img img").getAttribute("srcset").split(" ")[0] : "", price: price, may: +card.getAttribute("data-pmay") || 0, qty: 1, s: needsSize, sizes: needsSize ? sz.split(",") : [], talle: talle, v2: v2, vis: vis });
+    else cart.push({ key: id + "-" + Date.now(), id: id, name: card.querySelector("h4").textContent, thumb: (card.querySelector(".prod__img img") || {}).getAttribute ? card.querySelector(".prod__img img").getAttribute("srcset").split(" ")[0] : "", price: price, may: +card.getAttribute("data-pmay") || 0, qty: 1, s: needsSize, sizes: needsSize ? sz.split(",") : [], talle: talle, v2: v2, vis: vis, brand: (card.closest(".brand") && card.closest(".brand").querySelector("h3").textContent) || "" });
     save(); badge();
     b.classList.add("is-added"); b.textContent = "Agregado";
     setTimeout(function () { b.classList.remove("is-added"); b.textContent = "Agregar"; }, 1400);
@@ -128,7 +139,8 @@
     body.innerHTML = h;
     var label = { mp: "Pagar con Mercado Pago", transferencia: "Hacer el pedido", efectivo: "Reservar y pagar en el local" }[state.method];
     foot.innerHTML = '<div class="total"><span>Total</span><b>' + money(total()) + "</b></div>" +
-      '<p class="ahorro">' + (state.method === "mp" ? "Con transferencia o efectivo: " + money(total() - ahorro()) : "Descuento por transferencia o efectivo: −" + money(ahorro())) + "</p>" +
+      '<p class="ahorro">' + (state.method === "mp" ? "Con transferencia o efectivo: " + money(total() - ahorro() - promoDesc()) + (promoDesc() ? " (con la promo 2 cascos por $ 300.000)" : "")
+        : "Descuento por transferencia o efectivo: −" + money(ahorro()) + (promoDesc() ? "<br>Promo 2 cascos por $ 300.000: −" + money(promoDesc()) : "")) + "</p>" +
       '<button class="btn pay" type="button" id="payBtn"' + (state.busy ? " disabled" : "") + ">" + (state.busy ? "Procesando…" : label) + "</button>" +
       (state.error ? '<p class="err" role="alert">' + esc(state.error) + "</p>" : "");
     d.getElementById("payBtn").addEventListener("click", submit);
