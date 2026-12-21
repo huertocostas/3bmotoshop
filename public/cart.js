@@ -56,8 +56,8 @@
   function fichaPrice(card) {
     var p = visOf(card) === 2 ? +card.getAttribute("data-v2") : +card.getAttribute("data-base"), a = sheet.querySelector(".price"), b = sheet.querySelector(".price-alt");
     if (!p) return;
-    if (a) a.textContent = money(lista(p));
-    if (b) b.textContent = money(p) + " con transferencia o efectivo";
+    if (a) a.textContent = money(p);
+    if (b) b.textContent = "Con tarjeta " + money(lista(p));
   }
 
   // Botones "Agregar" del catálogo
@@ -350,7 +350,7 @@
         return '<button type="button" data-th="' + i + '" aria-label="Ver foto ' + (i + 1) + '"' + (i ? "" : ' aria-current="true"') + '><img src="' + esc(f.th) + '" alt="" loading="lazy"></button>';
       }).join("") + "</div>" : "") + "</div>" +
       '<div class="ficha__body">' + (brand ? '<p class="kicker">' + esc(brand.querySelector("h3").textContent) + "</p>" : "") + "<h3>" + esc(name) + "</h3>" +
-      '<span class="price">' + esc(card.querySelector(".price").textContent) + "</span>" +
+      '<span class="price">' + esc(card.querySelector(".price").textContent) + "</span>" + (card.querySelector(".price-tag") ? ' <span class="price-tag">' + esc(card.querySelector(".price-tag").textContent) + "</span>" : "") +
       (card.querySelector(".price-alt") ? '<span class="price-alt">' + esc(card.querySelector(".price-alt").textContent) + "</span>" : "") +
       (card.querySelector(".price-may") ? '<span class="price-may">' + esc(card.querySelector(".price-may").textContent) + " · comprando con cuenta mayorista</span>" : "") +
       (sz ? '<div class="ficha__sz"><p>Talles</p>' + sz.outerHTML + '<p class="ficha__cm" aria-live="polite">' + cmText((sz.querySelector('[aria-pressed="true"]') || {}).textContent) + "</p></div>" : "") +

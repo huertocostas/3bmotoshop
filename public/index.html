@@ -548,9 +548,12 @@ body{--bg-0:#2a3b57;--bg:#1f2d44;--card:#2a3b57;--raised:#34486a;--text:#f2f5f9;
 .drawer__panel{background:rgba(31,45,68,.96)}
 .add,.btn.pay:not(.btn--ghost),[data-fadd]{background:var(--buy);color:#1f1200}
 .add:hover,.btn.pay:not(.btn--ghost):hover,[data-fadd]:hover{background:var(--buy-2)}
-/* Precio de lista (+8%) y precio con transferencia o efectivo (el del panel). */
-.price-alt{display:block;margin-top:4px;font-size:12px;line-height:1.3;color:var(--accent);font-variant-numeric:tabular-nums}
-.ficha__body .price-alt{margin-top:6px;font-size:var(--fs-md)}
+/* Precio del panel (transferencia o efectivo) grande con su etiqueta al lado; el de tarjeta (+8%) abajo, chico y apagado. */
+.price-tag{font-size:11px;font-weight:500;color:var(--accent);white-space:nowrap}
+.ficha__body .price-tag{font-size:var(--fs-sm)}
+@media (max-width:700px){#catalogo .price-tag{display:block;white-space:normal;font-size:10px;line-height:1.2}}
+.price-alt{display:block;margin-top:4px;font-size:12px;line-height:1.3;color:var(--text-2);font-variant-numeric:tabular-nums}
+.ficha__body .price-alt{margin-top:6px;font-size:var(--fs-sm)}
 .alias{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;font-size:var(--fs-lg)}
 .alias .btn{min-height:36px;padding:6px 14px;font-size:var(--fs-sm)}
 .titular{margin-top:-4px;font-size:var(--fs-sm);color:var(--text-2)}
@@ -839,7 +842,7 @@ document.addEventListener('mouseover',function(e){var r=e.target.closest&&e.targ
     var words=norm(q.value).split(/\s+/).filter(Boolean),tl=talle.value,max=+precio.value||0,active=words.length||cat||tl||max,n=0;
     brands.forEach(function(b){var vis=0;
       [].forEach.call(b.querySelectorAll('.prod'),function(p){
-        var ok=words.every(function(w){return p._q.indexOf(w)>=0})&&(!cat||!p.dataset.cat||p.dataset.cat===cat)&&(!tl||p._sz.split(',').indexOf(tl)>=0)&&(!max||!p.dataset.price||+p.dataset.price<=max);
+        var ok=words.every(function(w){return p._q.indexOf(w)>=0})&&(!cat||!p.dataset.cat||p.dataset.cat===cat)&&(!tl||p._sz.split(',').indexOf(tl)>=0)&&(!max||!p.dataset.price||+(p.dataset.base||p.dataset.price)<=max);
         p.hidden=!ok;if(ok)vis++;
       });
       b.hidden=!vis;n+=vis;
