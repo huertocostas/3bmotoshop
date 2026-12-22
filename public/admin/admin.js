@@ -2,7 +2,7 @@
 (function () {
   var TALLES = ["XS", "S", "M", "L", "XL", "XXL"], UNICO = "Único", CATS = ["Integral", "Modular", "Cross", "Accesorios"];
   var app = document.getElementById("app");
-  var sys = null, cat = null, orig = [], version = 0, dirty = false, query = "", saving = false, tab = "cat", report = null, mays = null, stats = null, statsDias = 30;
+  var sys = null, cat = null, orig = [], version = 0, dirty = false, query = "", saving = false, tab = "cat", report = null, mays = null, stats = null, statsDias = 30, stockF = "todos";
   // "admin": todo. "local" (dueño del local): solo disponibilidad, precio y stock; el servidor ignora el resto.
   var role = "admin", me = "", users = null, mlog = null, mlogUser = "", mlogBusy = false;
   var SV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
@@ -68,15 +68,17 @@
     var b = '<header class="top"><div class="wrap"><img src="/img/logo-88.webp" alt="3B Moto Shop" width="151" height="34"><nav class="tabs" aria-label="Secciones">';
     // El administrador ve todo y además Usuarios (y la pausa); el local no ve Usuarios.
     return b +'<button type="button" data-tab="cat"' + (tab === "cat" ? ' aria-current="page"' : "") + '>Catálogo</button>' +
+      '<button type="button" data-tab="stock"' + (tab === "stock" ? ' aria-current="page"' : "") + ">Stock</button>" +
       '<button type="button" data-tab="ventas"' + (tab === "ventas" ? ' aria-current="page"' : "") + ">Ventas</button>" +
       '<button type="button" data-tab="stats"' + (tab === "stats" ? ' aria-current="page"' : "") + ">Estadísticas</button>" +
       '<button type="button" data-tab="mays"' + (tab === "mays" ? ' aria-current="page"' : "") + ">Mayoristas</button>" +
       (role === "admin" ? '<button type="button" data-tab="users"' + (tab === "users" ? ' aria-current="page"' : "") + ">Usuarios</button>" : "") + "</nav><span class=\"sp\"></span>" +
-      (tab === "cat" ? '<span id="status" class="status"></span><button class="btn" id="save" type="button">Guardar cambios</button>' : "") + "</div></header>";
+      (tab === "cat" || tab === "stock" ? '<span id="status" class="status"></span><button class="btn" id="save" type="button">Guardar cambios</button>' : "") + "</div></header>";
   }
 
   // ---------- Lista ----------
   function render() {
+    if (tab === "stock") return renderStock();
     if (tab === "ventas") return renderVentas();
     if (tab === "users") return renderUsers();
     if (tab === "mays") return renderMays();
@@ -116,6 +118,53 @@
     html += '<div style="height:60px"></div></main><dialog id="dlg"></dialog>';
     app.innerHTML = html;
     status();
+  }
+
+  // ---------- Stock ----------
+  function unidades(p) { return Object.keys(p.stock || {}).reduce(function (n, t) { return n + (p.stock[t] || 0); }, 0); }
+  function uText(n) { return n ? n + (n === 1 ? " unidad" : " unidades") : "Sin stock"; }
+  var STOCKF = { todos: ["Todos", function () { return true; }], cero: ["Sin stock", function (n) { return !n; }], pocos: ["Quedan 1 o 2", function (n) { return n > 0 && n < 3; }] };
+  function stockChips() {
+    return Object.keys(STOCKF).map(function (k) {
+      return '<button type="button" class="chip" data-stockf="' + k + '" aria-pressed="' + (stockF === k) + '">' + STOCKF[k][0] + " (" + cat.products.filter(function (p) { return STOCKF[k][1](unidades(p)); }).length + ")</button>";
+    }).join("");
+  }
+  function stockTotal(items) { return uText(items.reduce(function (n, p) { return n + unidades(p); }, 0)); }
+  function renderStock() {
+    var q = query.trim().toLowerCase(), shown = 0;
+    var html = header() + '<main class="wrap"><div class="bar"><input type="search" id="q" placeholder="Buscar producto…" value="' + esc(query) + '" aria-label="Buscar producto"></div>' +
+      '<div class="chips" id="schips">' + stockChips() + '</div><p class="help" style="margin-top:12px">Escribí cuántas unidades hay de cada talle y tocá <b>Guardar cambios</b>. Las ventas pagadas de la web y las que cargás como venta en el local se descuentan solas. En total: <b id="stot">' + stockTotal(cat.products) + "</b>.</p>";
+    cat.brands.forEach(function (b, bi) {
+      var all = cat.products.filter(function (p) { return p.brand === b; });
+      var items = all.filter(function (p) { return STOCKF[stockF][1](unidades(p)) && (!q || (p.name + " " + p.brand).toLowerCase().indexOf(q) >= 0); });
+      if (!items.length) return;
+      shown += items.length;
+      html += '<section class="group"><div class="group__head"><h2>' + esc(b) + '<small data-sbrand="' + bi + '">' + stockTotal(all) + "</small></h2></div>";
+      items.sort(function (a, c) { return a.name.localeCompare(c.name, "es"); }).forEach(function (p) {
+        html += '<div class="srow' + (p.active === false ? " off" : "") + '">' + (p.img ? '<img src="' + thumb(p) + '" alt="" loading="lazy" width="48" height="60">' : '<div class="noimg"></div>') +
+          '<div><div class="nm">' + esc(p.name) + '</div><div class="meta"><span data-stot="' + esc(p.id) + '">' + uText(unidades(p)) + "</span>" + (p.active === false ? " · apagado en la página" : "") + '</div></div><div class="stalles">' +
+          (p.sizes === null ? [UNICO] : TALLES).map(function (t) {
+            var n = (p.stock || {})[t] || 0;
+            return '<label' + (n ? "" : ' class="cero"') + "><span>" + (t === UNICO ? "Unid." : t) + '</span><input type="text" inputmode="numeric" maxlength="4" value="' + n + '" data-stock="' + esc(p.id) + '" data-talle="' + t + '" aria-label="' + esc(p.name) + (t === UNICO ? ", unidades" : ", talle " + t) + '"></label>';
+          }).join("") + "</div></div>";
+      });
+      html += "</section>";
+    });
+    if (!shown) html += '<p class="empty">No hay productos que coincidan.</p>';
+    app.innerHTML = html + '<div style="height:60px"></div></main><dialog id="dlg"></dialog>';
+    status();
+  }
+  // Actualiza los totales sin redibujar la lista, para no perder el foco ni hacer saltar la fila mientras se carga.
+  function setStock(el) {
+    var p = find(el.dataset.stock), n = digits(el.value);
+    p.stock = Object.assign({}, p.stock); p.stock[el.dataset.talle] = n;
+    if (p.sizes !== null) p.sizes = TALLES.filter(function (t) { return p.stock[t] > 0; });
+    el.parentNode.classList.toggle("cero", !n);
+    app.querySelector('[data-stot="' + p.id + '"]').textContent = uText(unidades(p));
+    app.querySelector('[data-sbrand="' + cat.brands.indexOf(p.brand) + '"]').textContent = stockTotal(cat.products.filter(function (x) { return x.brand === p.brand; }));
+    document.getElementById("stot").textContent = stockTotal(cat.products);
+    document.getElementById("schips").innerHTML = stockChips();
+    markDirty();
   }
 
   // ---------- Venta en el local ----------
@@ -292,18 +341,22 @@
   app.addEventListener("input", function (e) {
     var t = e.target;
     if (t.id === "q") { query = t.value; var pos = t.selectionStart; render(); var n = document.getElementById("q"); n.focus(); n.setSelectionRange(pos, pos); return; }
+    if (t.dataset.stock) return setStock(t);
     if (t.dataset.price) { liveFmt(t); var p = find(t.dataset.price); p.price = digits(t.value); markDirty(); }
     if (t.dataset.may) { liveFmt(t); var pm = find(t.dataset.may); pm.may = digits(t.value) || null; markDirty(); }
     if (t.dataset.mayusd) { var mu = find(t.dataset.mayusd); mu.mayUsd = usdNum(t.value) || null; mu.may = mu.mayUsd ? pesos(mu.mayUsd, cat.dolar) : null; app.querySelector('[data-mayars="' + t.dataset.mayusd + '"]').textContent = mu.may ? money(mu.may) : "sin precio mayorista"; markDirty(); }
     if (t.dataset.usd) { var u = find(t.dataset.usd); u.usd = usdNum(t.value) || null; if (u.usd) u.price = pesos(u.usd, cat.dolar); app.querySelector('[data-ars="' + t.dataset.usd + '"]').textContent = money(u.price); markDirty(); }
   });
+  app.addEventListener("focusin", function (e) { if (e.target.dataset.stock) e.target.select(); });
   app.addEventListener("change", function (e) {
     var t = e.target;
+    if (t.dataset.stock) t.value = digits(t.value); // vacío = 0
     if (t.dataset.act) { find(t.dataset.act).active = t.checked; t.closest(".row").classList.toggle("off", !t.checked); markDirty(); }
   });
   app.addEventListener("click", function (e) {
     var t = e.target.closest("button, a"); if (!t) return;
-    if (t.dataset.tab) { if (t.dataset.tab !== tab) { tab = t.dataset.tab; if (tab === "ventas") report = null; if (tab === "mays") mays = null; if (tab === "stats") stats = null; if (tab === "users") { users = null; mlog = null; } render(); } return; }
+    if (t.dataset.tab) { if (t.dataset.tab !== tab) { tab = t.dataset.tab; if (tab === "ventas") report = null; if (tab === "mays") mays = null; if (tab === "stats") stats = null; if (tab === "users") { users = null; mlog = null; } if (tab === "stock" && !dirty) return load(); render(); } return; }
+    if (t.dataset.stockf) { stockF = t.dataset.stockf; return render(); }
     if (t.dataset.undo) return undoMove(t.dataset.undo, t);
     if (t.id === "dolarOk") return saveDolar();
     if (t.dataset.macc) return mayAccion(t);
@@ -665,7 +718,12 @@
     var out = local.map(function (p) {
       if (!o[p.id] || !f[p.id]) return p; // nuevo acá, o borrado en el servidor: queda como está acá
       var q = Object.assign({}, f[p.id]);
-      Object.keys(p).forEach(function (k) { if (!same(p[k], o[p.id][k])) q[k] = p[k]; });
+      Object.keys(p).forEach(function (k) { if (k !== "stock" && k !== "sizes" && !same(p[k], o[p.id][k])) q[k] = p[k]; });
+      // El stock se junta talle por talle: si cambió el L acá y se vendió un M, quedan los dos cambios.
+      if ((p.sizes === null) !== (f[p.id].sizes === null)) { q.stock = p.stock; q.sizes = p.sizes; return q; }
+      q.stock = Object.assign({}, f[p.id].stock);
+      Object.keys(p.stock || {}).forEach(function (t) { if ((p.stock[t] || 0) !== ((o[p.id].stock || {})[t] || 0)) q.stock[t] = p.stock[t]; });
+      if (q.sizes !== null) q.sizes = TALLES.filter(function (t) { return q.stock[t] > 0; });
       return q;
     });
     return out.concat(fresh.filter(function (p) { return !o[p.id] && !l[p.id]; })); // agregados por otro usuario
