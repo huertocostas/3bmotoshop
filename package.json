@@ -7,6 +7,6 @@
     "catalogo": "py tools/build_catalog.py"
   },
   "devDependencies": {
-    "wrangler": "4.45.0"
+    "wrangler": "4.177.0"
   }
 }
