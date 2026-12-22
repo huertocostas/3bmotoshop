@@ -27,7 +27,7 @@ export async function onRequestGet(ctx) {
   const ld = JSON.stringify({ "@context": "https://schema.org", "@type": "Product", name: p.name, description: p.desc || undefined, image: img, url: full,
     brand: { "@type": "Brand", name: p.brand === "Accesorios" ? "3B Moto Shop" : p.brand.split(" ")[0] },
     offers: { "@type": "Offer", price: lista(p.price), priceCurrency: "ARS", availability: `https://schema.org/${isSellable(p) ? "InStock" : "OutOfStock"}`, url: full,
-      seller: { "@type": "Organization", name: "3B Moto Shop" } } }).replace(/</g, "\u003c");
+      seller: { "@type": "Organization", name: "3B Moto Shop" } } }).replace(/</g, "\\u003c");
   const set = (v) => ({ element(el) { el.setAttribute("content", v); } });
   return new HTMLRewriter()
     .on("title", { element(el) { el.setInnerContent(title); } })

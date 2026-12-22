@@ -1,7 +1,7 @@
 // POST /api/mayorista/registro — solicitud de cuenta mayorista. Queda 'pendiente' hasta que el dueño la acepta en el panel.
-// Si el dueño le borró la contraseña a un cliente (hash ''), con el mismo documento elige una nueva y conserva su estado.
+// PUT: el cliente cambia su contraseña con el código que le da el dueño desde el panel, y conserva su estado.
 import { json, notifyAdmin } from "../../../lib/shop.js";
-import { mayHash, mayNewSv, tooManyAttempts } from "../../../lib/auth.js";
+import { mayHash, mayNewSv, mayCodeHash, tooManyAttempts } from "../../../lib/auth.js";
 import { getSuspended, PAUSA_MSG } from "../../../lib/suspend.js";
 
 export async function onRequestPost({ request, env, waitUntil }) {
@@ -20,17 +20,22 @@ export async function onRequestPost({ request, env, waitUntil }) {
   if (tel.replace(/\D/g, "").length < 8) return json({ error: "Escribí un teléfono válido." }, 400);
   if (pass.length < 6 || pass.length > 100) return json({ error: "La contraseña tiene que tener al menos 6 caracteres." }, 400);
 
-  const prev = await env.DB.prepare("SELECT id, estado, hash FROM web_mayoristas WHERE doc = ?1").bind(doc).first();
+  // Si el documento ya tiene cuenta no se toca nada y se responde lo mismo: así nadie averigua qué DNI están registrados.
   const { salt, hash } = await mayHash(pass);
-  if (prev && prev.hash) {
-    if (prev.estado === "rechazado") return json({ error: "Tu solicitud no fue aceptada. Si querés, escribinos por WhatsApp mayorista." }, 409);
-    return json({ error: prev.estado === "aceptado" ? "Ya tenés cuenta mayorista: entrá con tu documento y contraseña." : "Ya tenemos tu solicitud. Te avisamos por WhatsApp cuando esté aceptada." }, 409);
-  }
-  if (prev) {
-    await env.DB.prepare("UPDATE web_mayoristas SET nombre = ?2, telefono = ?3, salt = ?4, hash = ?5, sv = ?6 WHERE id = ?1").bind(prev.id, nombre, tel, salt, hash, mayNewSv()).run();
-    return json({ ok: true, estado: prev.estado });
-  }
-  await env.DB.prepare("INSERT INTO web_mayoristas (doc, nombre, telefono, salt, hash, sv) VALUES (?1, ?2, ?3, ?4, ?5, ?6)").bind(doc, nombre, tel, salt, hash, mayNewSv()).run();
-  waitUntil(notifyAdmin(env, `🧾 *Solicitud mayorista*\n${nombre} · ${doc.length === 11 ? "CUIT" : "DNI"} ${doc} · ${tel}\nAceptala o rechazala en el panel, pestaña Mayoristas.`));
-  return json({ ok: true, estado: "pendiente" });
+  const r = await env.DB.prepare("INSERT INTO web_mayoristas (doc, nombre, telefono, salt, hash, sv) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT (doc) DO NOTHING").bind(doc, nombre, tel, salt, hash, mayNewSv()).run();
+  if (r.meta.changes) waitUntil(notifyAdmin(env, `🧾 *Solicitud mayorista*\n${nombre} · ${doc.length === 11 ? "CUIT" : "DNI"} ${doc} · ${tel}\nAceptala o rechazala en el panel, pestaña Mayoristas.`));
+  return json({ ok: true });
+}
+
+// PUT { doc, codigo, password } — contraseña nueva con el código de un solo uso que le dio el local.
+export async function onRequestPut({ request, env }) {
+  if (!env.DB || !env.ADMIN_PASSWORD) return json({ error: "La compra mayorista todavía no está disponible." }, 503);
+  if (await tooManyAttempts(env, "mayc:" + (request.headers.get("cf-connecting-ip") || "x"))) return json({ error: "Demasiados intentos. Probá en 15 minutos." }, 429);
+  const b = await request.json().catch(() => null);
+  const doc = String(b?.doc || "").replace(/\D/g, ""), pass = String(b?.password || "");
+  if (pass.length < 6 || pass.length > 100) return json({ error: "La contraseña tiene que tener al menos 6 caracteres." }, 400);
+  const { salt, hash } = await mayHash(pass);
+  const r = await env.DB.prepare("UPDATE web_mayoristas SET salt = ?3, hash = ?4, sv = ?5, codigo = NULL, codigo_hasta = NULL WHERE doc = ?1 AND codigo = ?2 AND codigo_hasta > ?6")
+    .bind(doc, await mayCodeHash(b?.codigo), salt, hash, mayNewSv(), Math.floor(Date.now() / 1000)).run();
+  return r.meta.changes ? json({ ok: true }) : json({ error: "El documento o el código no coinciden, o el código ya venció. Pedile otro al local." }, 400);
 }

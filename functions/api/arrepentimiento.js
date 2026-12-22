@@ -1,6 +1,7 @@
 // POST /api/arrepentimiento — botón de arrepentimiento (Disposición 954/2025): sin registro ni otro trámite.
 // Devuelve en el acto el código de gestión (mismo medio, dentro de las 24 h), lo guarda en KV y avisa al local por Telegram.
 import { json, notifyAdmin } from "../../lib/shop.js";
+import { tooManyAttempts } from "../../lib/auth.js";
 
 const clip = (v, n) => String(v || "").trim().replace(/\s+/g, " ").slice(0, n);
 
@@ -16,6 +17,8 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const order = clip(body.order, 20), detail = clip(body.detail, 500);
   if (name.length < 2) return json({ error: "Escribí tu nombre." }, 400);
   if (contact.length < 6) return json({ error: "Dejanos un teléfono o email para contactarte." }, 400);
+
+  if (await tooManyAttempts(env, "arr:" + (request.headers.get("cf-connecting-ip") || "x"), 5)) return json({ error: "Ya recibimos varias solicitudes tuyas. Probá en 15 minutos o escribinos por WhatsApp." }, 429);
 
   const code = arrCode();
   const at = new Date().toISOString();

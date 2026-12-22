@@ -1,6 +1,6 @@
 // /api/admin/mayoristas — clientes mayoristas y compra mínima (administrador y usuarios del local).
-// GET: lista y mínimo. POST { id, accion }: aceptar | rechazar | baja | clave (borra la contraseña para que elija otra). PUT { minimo }.
-import { getSession, sameOrigin, mayNewSv } from "../../../lib/auth.js";
+// GET: lista y mínimo. POST { id, accion }: aceptar | rechazar | baja | clave (borra la contraseña y devuelve un código de un solo uso, por 48 h, para que elija otra). PUT { minimo }.
+import { getSession, sameOrigin, mayNewSv, mayNewCode, mayCodeHash } from "../../../lib/auth.js";
 import { logAction } from "../../../lib/audit.js";
 import { json } from "../../../lib/shop.js";
 
@@ -24,7 +24,7 @@ const ACC = {
   aceptar: ["UPDATE web_mayoristas SET estado = 'aceptado' WHERE id = ?1", "aceptó"],
   rechazar: ["UPDATE web_mayoristas SET estado = 'rechazado', sv = ?2 WHERE id = ?1", "rechazó"],
   baja: ["UPDATE web_mayoristas SET estado = 'rechazado', sv = ?2 WHERE id = ?1", "dio de baja"],
-  clave: ["UPDATE web_mayoristas SET hash = '', sv = ?2 WHERE id = ?1", "borró la contraseña de"],
+  clave: ["UPDATE web_mayoristas SET hash = '', sv = ?2, codigo = ?3, codigo_hasta = ?4 WHERE id = ?1", "borró la contraseña de"],
 };
 
 export async function onRequestPost({ request, env }) {
@@ -36,9 +36,10 @@ export async function onRequestPost({ request, env }) {
   const rec = await env.DB.prepare("SELECT nombre, doc FROM web_mayoristas WHERE id = ?1").bind(id).first();
   if (!rec) return json({ error: "Ese cliente ya no existe." }, 404);
   const q = env.DB.prepare(a[0]);
-  await (a[0].includes("?2") ? q.bind(id, mayNewSv()) : q.bind(id)).run();
+  const codigo = b.accion === "clave" ? mayNewCode() : undefined;
+  await (codigo ? q.bind(id, mayNewSv(), await mayCodeHash(codigo), Math.floor(Date.now() / 1000) + 48 * 3600) : a[0].includes("?2") ? q.bind(id, mayNewSv()) : q.bind(id)).run();
   await logAction(env, s, "mayorista", [`Mayoristas: ${a[1]} a ${rec.nombre} (${rec.doc})`]);
-  return json({ ok: true });
+  return json({ ok: true, codigo });
 }
 
 export async function onRequestPut({ request, env }) {

@@ -8,7 +8,7 @@
   var count = d.getElementById("cartCount"), openBtn = d.getElementById("cartOpen"), lastFocus = null;
   var title = d.getElementById("drawerTitle");
   // Mayorista: cuenta aceptada por el dueño (null = no entró). mayView: "login" | "registro" | "enviado".
-  var mayUser = null, mayMin = 0, mayView = "login", mayForm = { nombre: "", doc: "", telefono: "", password: "" };
+  var mayUser = null, mayMin = 0, mayView = "login", mayForm = { nombre: "", doc: "", telefono: "", password: "", codigo: "" };
   fetch("/api/mayorista/sesion").then(function (r) { return r.json(); }).then(function (j) { mayMin = j.minimo || 0; if (j.ok) mayUser = j; if (drawer.classList.contains("is-open")) render(); }).catch(function () {});
 
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
@@ -151,8 +151,16 @@
     var err = state.error ? '<p class="err" role="alert">' + esc(state.error) + "</p>" : "";
     if (!mayUser) {
       var tabs = '<div class="maytabs" role="tablist"><button type="button" role="tab" data-mv="login" aria-selected="' + (mayView === "login") + '">Ya tengo cuenta</button><button type="button" role="tab" data-mv="registro" aria-selected="' + (mayView !== "login") + '">Registrarme</button></div>';
+      if (mayView === "clave") {
+        body.innerHTML = maySwitch() + '<p class="maynote">Escribí el código que te pasó el local y elegí tu contraseña nueva.</p>' + tabs + '<form class="form" id="mayForm" novalidate>' +
+          field("DNI o CUIT", "doc", 'inputmode="numeric" autocomplete="username" maxlength="13" placeholder="Sin puntos ni guiones"') +
+          field("Código", "codigo", 'autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12"') +
+          field("Contraseña nueva", "password", 'type="password" autocomplete="new-password" maxlength="100" placeholder="Al menos 6 caracteres"') + "</form>";
+        foot.innerHTML = '<button class="btn pay" type="button" id="mayBtn"' + (state.busy ? " disabled" : "") + ">" + (state.busy ? "Guardando…" : "Guardar contraseña") + "</button>" + err;
+        d.getElementById("mayBtn").addEventListener("click", sendClave); return;
+      }
       if (mayView === "enviado") {
-        body.innerHTML = maySwitch() + '<div class="done"><p class="big">Solicitud enviada</p><p>El local revisa tu solicitud y te avisa por WhatsApp cuando esté aceptada. Después entrás con tu documento y tu contraseña para comprar a precio mayorista.</p></div>';
+        body.innerHTML = maySwitch() + '<div class="done"><p class="big">Solicitud enviada</p><p>El local revisa tu solicitud y te avisa por WhatsApp cuando esté aceptada. Después entrás con tu documento y tu contraseña para comprar a precio mayorista.</p><p>Si ya tenías cuenta con ese documento, entrá con tu contraseña de siempre.</p></div>';
         foot.innerHTML = '<button class="btn btn--ghost pay" type="button" data-mv="login">Ya me aceptaron: entrar</button>'; return;
       }
       var reg = mayView === "registro";
@@ -161,7 +169,7 @@
         field("DNI o CUIT", "doc", 'inputmode="numeric" autocomplete="username" maxlength="13" placeholder="Sin puntos ni guiones"') +
         (reg ? field("Teléfono / WhatsApp", "telefono", 'type="tel" inputmode="tel" autocomplete="tel" placeholder="385 ..."') : "") +
         field(reg ? "Elegí una contraseña" : "Contraseña", "password", 'type="password" autocomplete="' + (reg ? "new-password" : "current-password") + '" maxlength="100"' + (reg ? ' placeholder="Al menos 6 caracteres"' : "")) +
-        '<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">' + (reg ? accept() : "") + "</form>";
+        '<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">' + (reg ? accept() : '<p class="maynote">¿Olvidaste tu contraseña? Pedile un código al local por WhatsApp. <a href="#" data-mv="clave">Tengo un código</a></p>') + "</form>";
       foot.innerHTML = '<button class="btn pay" type="button" id="mayBtn"' + (state.busy ? " disabled" : "") + ">" + (state.busy ? "Enviando…" : reg ? "Enviar solicitud" : "Entrar") + "</button>" + err;
       d.getElementById("mayBtn").addEventListener("click", reg ? sendRegistro : sendLogin);
       return;
@@ -182,8 +190,8 @@
   function optMay(val, t, sub) {
     return '<label class="opt"><input type="radio" name="maypago" value="' + val + '"' + (state.maypago === val ? " checked" : "") + "><span>" + t + "</span><small>" + sub + "</small></label>";
   }
-  function post(url, data) {
-    return fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) })
+  function post(url, data, method) {
+    return fetch(url, { method: method || "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok && j.ok, j: j }; }); });
   }
   function fail(msg) { state.busy = false; state.error = msg; render(); }
@@ -194,6 +202,13 @@
       state.busy = false; mayUser = r.j; mayForm.password = ""; render();
     }).catch(function () { fail("Sin conexión. Probá de nuevo."); });
   }
+  function sendClave() {
+    state.error = ""; state.busy = true; render();
+    post("/api/mayorista/registro", { doc: mayForm.doc, codigo: mayForm.codigo, password: mayForm.password }, "PUT").then(function (r) {
+      if (!r.ok) return fail(r.j.error || "No se pudo cambiar la contraseña.");
+      mayForm.codigo = ""; mayView = "login"; sendLogin();
+    }).catch(function () { fail("Sin conexión. Probá de nuevo."); });
+  }
   function sendRegistro() {
     state.error = "";
     if (!state.accept) return fail(NEED_ACCEPT);
@@ -201,7 +216,7 @@
     var hp = d.querySelector('#mayForm [name="website"]');
     post("/api/mayorista/registro", { nombre: mayForm.nombre, doc: mayForm.doc, telefono: mayForm.telefono, password: mayForm.password, accept: true, website: hp ? hp.value : "" }).then(function (r) {
       if (!r.ok) return fail(r.j.error || "No se pudo enviar la solicitud.");
-      state.busy = false; mayForm.password = ""; mayView = r.j.estado === "aceptado" ? "login" : "enviado"; render();
+      state.busy = false; mayForm.password = ""; mayView = "enviado"; render();
     }).catch(function () { fail("Sin conexión. Probá de nuevo."); });
   }
   function sendMayOrder() {
@@ -221,7 +236,7 @@
     if (drawer.classList.contains("is-open")) render(); else open(true);
   });
   drawer.addEventListener("click", function (ev) {
-    var t = ev.target.closest("[data-mv]"); if (t) { mayView = t.getAttribute("data-mv"); state.error = ""; return render(); }
+    var t = ev.target.closest("[data-mv]"); if (t) { ev.preventDefault(); mayView = t.getAttribute("data-mv"); state.error = ""; return render(); }
     if (ev.target.id === "maySalir") { ev.preventDefault(); fetch("/api/mayorista/sesion", { method: "DELETE" }); mayUser = null; mayView = "login"; render(); }
   });
   d.addEventListener("change", function (ev) {

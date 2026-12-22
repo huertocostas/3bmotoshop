@@ -1,6 +1,6 @@
 // /api/mayorista/sesion — GET: cliente mayorista conectado y compra mínima. POST { doc, password }: entrar. DELETE: salir.
 import { json } from "../../../lib/shop.js";
-import { getMayorista, mayCheck, makeMayCookie, clearMayCookie, tooManyAttempts } from "../../../lib/auth.js";
+import { getMayorista, mayCheck, makeMayCookie, clearMayCookie, closeMaySession, tooManyAttempts } from "../../../lib/auth.js";
 
 const minimo = async (env) => Number((await env.DB.prepare("SELECT valor FROM web_config WHERE clave = 'may_minimo'").first())?.valor || 6);
 
@@ -25,7 +25,8 @@ export async function onRequestPost({ request, env }) {
   return res;
 }
 
-export async function onRequestDelete() {
+export async function onRequestDelete({ request, env }) {
+  await closeMaySession(request, env);
   const res = json({ ok: true });
   res.headers.append("set-cookie", clearMayCookie());
   return res;

@@ -9,10 +9,9 @@
 <meta name="theme-color" content="#08091A">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
+<link rel="preload" href="/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:"Manrope";font-weight:400 700;font-display:swap;src:url(/fonts/manrope.woff2) format("woff2")}
 :root{--bg-0:#08090f;--bg:#0c0d16;--card:#12131e;--raised:#1a1b28;--line:rgba(236,236,244,.08);--line-2:rgba(236,236,244,.16);--text:#ececf2;--text-2:#a7a9bb;--muted:#868aa0;--accent:#3fe0f5;
   --body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--gutter:clamp(16px,4vw,48px);--ease:cubic-bezier(.22,1,.36,1);
   --fs-xs:12px;--fs-sm:14px;--fs-md:16px;--fs-lg:20px;--fs-xl:clamp(20px,2.4vw,24px);--fs-2xl:clamp(28px,3.4vw,40px);color-scheme:dark}
@@ -93,7 +92,7 @@ body{--bg-0:#2a3b57;--bg:#1f2d44;--card:#2a3b57;--raised:#34486a;--text:#f2f5f9;
     <li><b>Mercado Pago:</b> procesa los pagos online.</li>
     <li><b>Cloudflare:</b> aloja la página y la base de datos de pedidos.</li>
     <li><b>Telegram:</b> le avisa al local de cada pedido nuevo.</li>
-    <li><b>Google:</b> sirve la tipografía de la página y, solo si lo aceptás, el mapa de Google Maps.</li>
+    <li><b>Google:</b> solo si lo aceptás, muestra el mapa de Google Maps.</li>
   </ul>
   <h3>Tus derechos</h3>
   <p>Podés pedir ver, corregir o borrar tus datos escribiéndonos por WhatsApp. Respondemos sin costo.</p>
@@ -116,6 +115,7 @@ body{--bg-0:#2a3b57;--bg:#1f2d44;--card:#2a3b57;--raised:#34486a;--text:#f2f5f9;
   <ul>
     <li><b>Necesario:</b> guarda tu carrito y tu elección de cookies en tu navegador (almacenamiento local). Sin esto no funciona el carrito.</li>
     <li><b>Estadística de visitas:</b> contamos cuántas visitas recibe la página por día. Es anónimo: no usa cookies ni guarda datos tuyos.</li>
+    <li><b>Seguridad:</b> cuando hacés un pedido o entrás a una cuenta, guardamos tu dirección de conexión (IP) por unos 15 minutos para frenar abusos.</li>
     <li><b>Opcional, mapa de Google Maps:</b> solo se carga si lo aceptás. Google puede guardar sus propias cookies.</li>
   </ul>
   <p>Podés cambiar tu elección cuando quieras desde <a href="/#cookies">Preferencias de cookies</a>, al pie de la página principal.</p>

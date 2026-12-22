@@ -2,7 +2,7 @@
 (function () {
   var TALLES = ["XS", "S", "M", "L", "XL", "XXL"], UNICO = "Único", CATS = ["Integral", "Modular", "Cross", "Accesorios"];
   var app = document.getElementById("app");
-  var sys = null, cat = null, orig = [], version = 0, dirty = false, query = "", saving = false, tab = "cat", report = null, mays = null, stats = null, statsDias = 30, stockF = "todos";
+  var sys = null, cat = null, orig = [], version = 0, dirty = false, query = "", saving = false, tab = "cat", report = null, mays = null, stats = null, statsDias = 30, stockF = "todos", mayCod = null;
   // "admin": todo. "local" (dueño del local): solo disponibilidad, precio y stock; el servidor ignora el resto.
   var role = "admin", me = "", users = null, mlog = null, mlogUser = "", mlogBusy = false;
   var SV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
@@ -269,23 +269,25 @@
       xs.forEach(function (m) {
         var tel = String(m.telefono).replace(/\D/g, ""), wa = "https://wa.me/" + (tel.indexOf("54") === 0 ? tel : "54" + tel);
         var btns = m.estado === "pendiente" ? '<button class="btn" data-macc="aceptar" data-id="' + m.id + '">Aceptar</button><button class="btn btn--ghost" data-macc="rechazar" data-id="' + m.id + '">Rechazar</button>'
-          : m.estado === "aceptado" ? '<button class="btn btn--ghost" data-macc="clave" data-id="' + m.id + '">Borrar contraseña</button><button class="btn btn--ghost" data-macc="baja" data-id="' + m.id + '">Dar de baja</button>'
+          : m.estado === "aceptado" ? '<button class="btn btn--ghost" data-macc="clave" data-id="' + m.id + '">Cambiar contraseña</button><button class="btn btn--ghost" data-macc="baja" data-id="' + m.id + '">Dar de baja</button>'
           : '<button class="btn btn--ghost" data-macc="aceptar" data-id="' + m.id + '">Aceptar igual</button>';
         html += '<div class="mrow"><div class="info"><div class="nm">' + esc(m.nombre) + '</div><div class="meta">' + (String(m.doc).length === 11 ? "CUIT " : "DNI ") + esc(m.doc) +
           ' · <a href="' + wa + '" target="_blank" rel="noopener" style="color:var(--cyan)">' + esc(m.telefono) + "</a> · " + esc(String(m.fecha).slice(0, 10).split("-").reverse().join("/")) +
-          (m.sinClave ? " · sin contraseña: tiene que registrarse de nuevo con su documento" : "") + '</div></div><div class="macts">' + btns + "</div></div>";
+          (m.sinClave ? " · sin contraseña: tocá Cambiar contraseña y pasale el código" : "") + '</div>' +
+          (mayCod && mayCod.id === m.id ? '<p class="mcod">Código: <b>' + esc(mayCod.codigo) + '</b>. Sirve una sola vez, por 48 horas. <a href="' + wa + "?text=" + encodeURIComponent("Hola! Para elegir tu contraseña mayorista nueva entrá a https://3bmotoshop.com.ar, activá \"Comprar como mayorista\" en el carrito y tocá \"Tengo un código\". Tu código es " + mayCod.codigo + " (vence en 48 horas).") + '" target="_blank" rel="noopener">Enviarlo por WhatsApp</a></p>' : "") + '</div><div class="macts">' + btns + "</div></div>";
       });
       html += "</section>";
     });
     app.innerHTML = html + '<div style="height:60px"></div></main>';
   }
-  var MCONF = { rechazar: "¿Rechazar esta solicitud?", baja: "¿Dar de baja a este mayorista? Ya no va a poder comprar a precio mayorista.", clave: "¿Borrar su contraseña? Para volver a entrar va a tener que registrarse de nuevo con su documento y elegir otra (sigue aceptado)." };
+  var MCONF = { rechazar: "¿Rechazar esta solicitud?", baja: "¿Dar de baja a este mayorista? Ya no va a poder comprar a precio mayorista.", clave: "¿Cambiar su contraseña? La de ahora deja de servir y te damos un código para pasarle, así elige una nueva (sigue aceptado)." };
   function mayAccion(b) {
     var acc = b.dataset.macc; if (MCONF[acc] && !confirm(MCONF[acc])) return;
     b.disabled = true;
     api("/api/admin/mayoristas", { method: "POST", json: { id: +b.dataset.id, accion: acc } }).then(function (r) {
       if (!r.ok) { b.disabled = false; return alert(r.error || "No se pudo."); }
-      toast(acc === "aceptar" ? "Aceptado ✓ Avisale por WhatsApp que ya puede comprar." : "Listo ✓"); mays = null; render();
+      mayCod = r.codigo ? { id: +b.dataset.id, codigo: r.codigo } : null;
+      toast(acc === "clave" ? "Pasale el código al cliente." : acc === "aceptar" ? "Aceptado ✓ Avisale por WhatsApp que ya puede comprar." : "Listo ✓"); mays = null; render();
     });
   }
   function saveMinimo() {
@@ -355,7 +357,7 @@
   });
   app.addEventListener("click", function (e) {
     var t = e.target.closest("button, a"); if (!t) return;
-    if (t.dataset.tab) { if (t.dataset.tab !== tab) { tab = t.dataset.tab; if (tab === "ventas") report = null; if (tab === "mays") mays = null; if (tab === "stats") stats = null; if (tab === "users") { users = null; mlog = null; } if (tab === "stock" && !dirty) return load(); render(); } return; }
+    if (t.dataset.tab) { if (t.dataset.tab !== tab) { tab = t.dataset.tab; if (tab === "ventas") report = null; if (tab === "mays") { mays = null; mayCod = null; } if (tab === "stats") stats = null; if (tab === "users") { users = null; mlog = null; } if (tab === "stock" && !dirty) return load(); render(); } return; }
     if (t.dataset.stockf) { stockF = t.dataset.stockf; return render(); }
     if (t.dataset.undo) return undoMove(t.dataset.undo, t);
     if (t.id === "dolarOk") return saveDolar();

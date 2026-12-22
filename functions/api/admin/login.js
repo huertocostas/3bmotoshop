@@ -1,5 +1,5 @@
 // POST /api/admin/login { user, password } — inicia sesión en el panel. DELETE cierra sesión. GET dice si hay sesión.
-import { login, makeCookie, clearCookie, getSession, tooManyAttempts, sameOrigin } from "../../../lib/auth.js";
+import { login, makeCookie, clearCookie, closeSession, getSession, tooManyAttempts, sameOrigin } from "../../../lib/auth.js";
 import { json } from "../../../lib/shop.js";
 import { logAction } from "../../../lib/audit.js";
 import { getSuspended } from "../../../lib/suspend.js";
@@ -19,8 +19,9 @@ export async function onRequestPost({ request, env }) {
   return res;
 }
 
-export async function onRequestDelete({ request }) {
+export async function onRequestDelete({ request, env }) {
   if (!sameOrigin(request)) return json({ error: "Pedido inválido." }, 400);
+  await closeSession(request, env);
   const res = json({ ok: true });
   res.headers.append("set-cookie", clearCookie());
   return res;
