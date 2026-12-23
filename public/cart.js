@@ -42,7 +42,7 @@
   }
 
   // Contorno de cabeza de cada talle (misma tabla que la guía de talles de la portada)
-  var CM = { XS: "53 a 54", S: "55 a 56", M: "57 a 58", L: "59 a 60", XL: "61 a 62", XXL: "63 a 64" };
+  var CM = { XS: "53 a 54", S: "55 a 56", M: "57 a 58", L: "59 a 60", XL: "61 a 62", XXL: "63 a 64", "3XL": "65 a 66" };
   function cmText(t) { return t && CM[t] ? "Talle " + t + ": contorno de cabeza de " + CM[t] + " cm" : "Elegí un talle para ver a cuántos centímetros equivale"; }
   // Talles de cada casco: tocar uno lo elige (y lo marca también en la ficha abierta)
   d.addEventListener("click", function (ev) {

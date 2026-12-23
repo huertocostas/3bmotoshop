@@ -1,6 +1,6 @@
 // Panel de administración del catálogo de 3B Moto Shop.
 (function () {
-  var TALLES = ["XS", "S", "M", "L", "XL", "XXL"], UNICO = "Único", CATS = ["Integral", "Modular", "Cross", "Accesorios"];
+  var TALLES = ["XS", "S", "M", "L", "XL", "XXL", "3XL"], UNICO = "Único", CATS = ["Integral", "Modular", "Cross", "Accesorios"];
   var app = document.getElementById("app");
   var sys = null, cat = null, orig = [], version = 0, dirty = false, query = "", saving = false, tab = "cat", report = null, mays = null, stats = null, statsDias = 30, stockF = "todos", mayCod = null;
   // "admin": todo. "local" (dueño del local): solo disponibilidad, precio y stock; el servidor ignora el resto.
@@ -58,6 +58,8 @@
     });
   }
 
+  // El 3XL es solo de los LS2 Cosmos (o de un producto que ya lo tenga cargado). Misma regla en lib/catalog-store.js.
+  function tallesDe(p) { return TALLES.filter(function (t) { return t !== "3XL" || /cosmos/i.test(p.brand) || (p.stock || {})[t] > 0; }); }
   function stockText(p) {
     var st = p.stock || {};
     if (p.sizes === null) { var n = st[UNICO] || 0; return n ? n + (n === 1 ? " unidad" : " unidades") : "Sin stock"; }
@@ -143,7 +145,7 @@
       items.sort(function (a, c) { return a.name.localeCompare(c.name, "es"); }).forEach(function (p) {
         html += '<div class="srow' + (p.active === false ? " off" : "") + '">' + (p.img ? '<img src="' + thumb(p) + '" alt="" loading="lazy" width="48" height="60">' : '<div class="noimg"></div>') +
           '<div><div class="nm">' + esc(p.name) + '</div><div class="meta"><span data-stot="' + esc(p.id) + '">' + uText(unidades(p)) + "</span>" + (p.active === false ? " · apagado en la página" : "") + '</div></div><div class="stalles">' +
-          (p.sizes === null ? [UNICO] : TALLES).map(function (t) {
+          (p.sizes === null ? [UNICO] : tallesDe(p)).map(function (t) {
             var n = (p.stock || {})[t] || 0;
             return '<label' + (n ? "" : ' class="cero"') + "><span>" + (t === UNICO ? "Unid." : t) + '</span><input type="text" inputmode="numeric" maxlength="4" value="' + n + '" data-stock="' + esc(p.id) + '" data-talle="' + t + '" aria-label="' + esc(p.name) + (t === UNICO ? ", unidades" : ", talle " + t) + '"></label>';
           }).join("") + "</div></div>";
@@ -186,7 +188,7 @@
     function sync() {
       var p = find(f.id.value), st = p ? p.stock || {} : {};
       document.getElementById("vtw").hidden = !p || p.sizes === null;
-      f.talle.innerHTML = TALLES.map(function (t) { return '<option value="' + t + '">' + t + " (stock " + (st[t] || 0) + ")</option>"; }).join("");
+      f.talle.innerHTML = (p ? tallesDe(p) : []).map(function (t) { return '<option value="' + t + '">' + t + " (stock " + (st[t] || 0) + ")</option>"; }).join("");
       var conStock = TALLES.filter(function (t) { return st[t] > 0; })[0]; if (conStock) f.talle.value = conStock;
       var pr = p ? (f.may.checked && p.may ? p.may : p.price) : 0;
       f.precio.value = pr ? fmtN(pr) : "";
@@ -633,9 +635,10 @@
       '<p class="err" id="eerr" role="alert"></p></div><div class="mfoot">' + '<span></span>' +
       '<span style="display:flex;gap:12px"><button class="btn btn--ghost" value="cancel">Cancelar</button><button class="btn" type="button" id="ok">Listo</button></span></div></form>';
     var f = document.getElementById("ef");
-    function syncSizes() { document.getElementById("sizes").hidden = f.nosize.checked; document.getElementById("unico").hidden = !f.nosize.checked; }
+    function syncSizes() { document.getElementById("sizes").hidden = f.nosize.checked; document.getElementById("unico").hidden = !f.nosize.checked;
+      f.sz_3XL.parentNode.hidden = !/cosmos/i.test(f.brand.value === "__new" ? f.newbrand.value : f.brand.value) && !(+f.sz_3XL.value > 0); }
     syncSizes(); f.nosize.addEventListener("change", syncSizes);
-    f.brand.addEventListener("change", function () { document.getElementById("nbw").hidden = f.brand.value !== "__new"; });
+    f.brand.addEventListener("change", function () { document.getElementById("nbw").hidden = f.brand.value !== "__new"; syncSizes(); }); f.newbrand.addEventListener("input", syncSizes);
     document.getElementById("pfile").addEventListener("change", function (e) {
       var file = e.target.files[0]; if (!file) return;
       var msg = document.getElementById("pmsg"); msg.textContent = "Procesando y subiendo foto…";
